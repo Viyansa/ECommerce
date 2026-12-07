@@ -1,0 +1,25 @@
+<article class="product-card">
+  <div class="product-card__top">
+    <span class="product-card__icon" aria-hidden="true">▧</span>
+    <span class="badge" [class.badge--warning]="product.stock < 5">
+      {{ product.stock === 0 ? 'Out of stock' : product.stock + ' in stock' }}
+    </span>
+  </div>
+  <p class="eyebrow">{{ categoryName }}</p>
+  <h3>{{ product.productName }}</h3>
+  <p class="product-card__price">{{ product.price | currency }}</p>
+  <div class="product-card__actions">
+    <button class="button button--quiet" type="button" (click)="viewDetails.emit(product.productId)">
+      Details
+    </button>
+    <button class="button button--quiet" type="button" (click)="edit.emit(product)">Edit</button>
+    <button
+      class="icon-button icon-button--danger"
+      type="button"
+      aria-label="Delete {{ product.productName }}"
+      (click)="remove.emit(product.productId)"
+    >
+      ×
+    </button>
+  </div>
+</article>

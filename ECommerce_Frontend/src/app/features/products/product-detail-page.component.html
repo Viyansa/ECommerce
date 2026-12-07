@@ -1,0 +1,15 @@
+<p class="eyebrow"><a routerLink="/products">PRODUCTS</a> / DETAILS</p>
+<div class="loading-state panel" *ngIf="loading">Loading product details…</div>
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<section class="panel detail-panel" *ngIf="product as item">
+  <div class="detail-illustration" aria-hidden="true">▧</div>
+  <div class="detail-copy">
+    <span class="badge">{{ categoryName }}</span>
+    <h1>{{ item.productName }}</h1>
+    <p class="detail-price">{{ item.price | currency }}</p>
+    <p class="muted">Product #{{ item.productId }}</p>
+    <div class="detail-line"><span>Available stock</span><strong>{{ item.stock }}</strong></div>
+    <div class="detail-line"><span>Category</span><strong>{{ categoryName }}</strong></div>
+    <a class="button button--primary" routerLink="/products">Back to products</a>
+  </div>
+</section>

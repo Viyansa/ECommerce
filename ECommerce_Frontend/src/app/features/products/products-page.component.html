@@ -1,0 +1,95 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">YOUR CATALOG</p>
+    <h1>Products</h1>
+    <p class="page-subtitle">Manage product details, pricing, stock and categories.</p>
+  </div>
+  <button class="button button--primary" type="button" (click)="startCreate()">＋ Add product</button>
+</section>
+
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="notice notice--success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+<section class="panel form-panel product-form" *ngIf="showForm">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">{{ editingId === null ? 'NEW PRODUCT' : 'EDIT PRODUCT' }}</p>
+      <h2>{{ editingId === null ? 'Add a product' : 'Update product' }}</h2>
+    </div>
+    <button class="icon-button" type="button" aria-label="Close form" (click)="cancelEdit()">×</button>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="form-grid">
+      <div class="field">
+        <label for="productName">Product name</label>
+        <input id="productName" formControlName="productName" placeholder="e.g. Ceramic table lamp" />
+        <small class="field-error" *ngIf="form.controls.productName.touched && form.controls.productName.invalid">
+          Enter a product name (up to 200 characters).
+        </small>
+      </div>
+      <div class="field">
+        <label for="productCategory">Category</label>
+        <select id="productCategory" formControlName="categoryId">
+          <option [ngValue]="0" disabled>Select a category</option>
+          <option *ngFor="let category of categories" [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+        </select>
+        <small class="field-error" *ngIf="form.controls.categoryId.touched && form.controls.categoryId.invalid">
+          Choose a category.
+        </small>
+      </div>
+      <div class="field">
+        <label for="productPrice">Price</label>
+        <input id="productPrice" type="number" min="0.01" step="0.01" formControlName="price" />
+        <small class="field-error" *ngIf="form.controls.price.touched && form.controls.price.invalid">
+          Price must be greater than zero.
+        </small>
+      </div>
+      <div class="field">
+        <label for="productStock">Available stock</label>
+        <input id="productStock" type="number" min="0" step="1" formControlName="stock" />
+        <small class="field-error" *ngIf="form.controls.stock.touched && form.controls.stock.invalid">
+          Stock cannot be negative.
+        </small>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button button--primary" type="submit" [disabled]="saving">
+        {{ saving ? 'Saving…' : editingId === null ? 'Add product' : 'Save changes' }}
+      </button>
+      <button class="button button--quiet" type="button" (click)="cancelEdit()">Cancel</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">PRODUCT INVENTORY</p>
+      <h2>{{ products.length }} products</h2>
+    </div>
+    <input
+      class="search-input"
+      type="search"
+      placeholder="Search products or categories"
+      aria-label="Search products or categories"
+      [(ngModel)]="searchTerm"
+    />
+  </div>
+
+  <div class="loading-state" *ngIf="loading">Loading products…</div>
+  <div class="empty-state" *ngIf="!loading && filteredProducts.length === 0">
+    <span class="empty-state__icon">▧</span>
+    <strong>No products found</strong>
+    <span>Add a product or change your search.</span>
+  </div>
+  <div class="product-grid" *ngIf="!loading && filteredProducts.length > 0">
+    <app-product-card
+      *ngFor="let product of filteredProducts"
+      [product]="product"
+      [categoryName]="categoryName(product.categoryId)"
+      (edit)="edit($event)"
+      (remove)="remove($event)"
+      (viewDetails)="viewDetails($event)"
+    />
+  </div>
+</section>

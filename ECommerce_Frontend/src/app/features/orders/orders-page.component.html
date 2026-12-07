@@ -1,0 +1,143 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">SALES</p>
+    <h1>Orders</h1>
+    <p class="page-subtitle">Create orders for existing customers and add products.</p>
+  </div>
+  <button class="button button--primary" type="button" (click)="startCreateOrder()">＋ Create order</button>
+</section>
+
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="notice notice--success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+<section class="panel form-panel" *ngIf="showOrderForm">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">{{ editingOrderId === null ? 'NEW ORDER' : 'EDIT ORDER' }}</p>
+      <h2>{{ editingOrderId === null ? 'Start an order' : 'Update order' }}</h2>
+    </div>
+    <button class="icon-button" type="button" aria-label="Close form" (click)="cancelOrderForm()">×</button>
+  </div>
+  <form [formGroup]="orderForm" (ngSubmit)="saveOrder()" novalidate>
+    <div class="form-grid">
+      <div class="field">
+        <label for="orderCustomer">Customer</label>
+        <select id="orderCustomer" formControlName="customerId">
+          <option [ngValue]="0" disabled>Select a customer</option>
+          <option *ngFor="let customer of customers" [ngValue]="customer.customerId">
+            {{ customer.customerName }} · {{ customer.email }}
+          </option>
+        </select>
+        <small class="field-error" *ngIf="orderForm.controls.customerId.touched && orderForm.controls.customerId.invalid">
+          Choose an existing customer.
+        </small>
+      </div>
+      <div class="field">
+        <label for="orderDate">Order date</label>
+        <input id="orderDate" type="datetime-local" formControlName="orderDate" />
+        <small class="field-error" *ngIf="orderForm.controls.orderDate.touched && orderForm.controls.orderDate.invalid">
+          Choose an order date.
+        </small>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button button--primary" type="submit" [disabled]="saving">
+        {{ saving ? 'Saving…' : editingOrderId === null ? 'Create order' : 'Save changes' }}
+      </button>
+      <button class="button button--quiet" type="button" (click)="cancelOrderForm()">Cancel</button>
+    </div>
+  </form>
+</section>
+
+<div class="loading-state panel" *ngIf="loading">Loading orders…</div>
+<section class="order-layout" *ngIf="!loading">
+  <div class="panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">ORDER HISTORY</p><h2>{{ orders.length }} orders</h2></div>
+      <input class="search-input search-input--compact" type="search" placeholder="Filter customer" aria-label="Filter orders by customer" [(ngModel)]="searchTerm" />
+    </div>
+    <div class="empty-state" *ngIf="orders.length === 0">
+      <span class="empty-state__icon">↗</span>
+      <strong>No orders yet</strong>
+      <span>Create an order for an existing customer.</span>
+    </div>
+    <div class="order-list" *ngIf="orders.length > 0">
+      <article
+        class="order-row"
+        *ngFor="let order of filteredOrders"
+        [class.order-row--selected]="selectedOrderId === order.orderId"
+        (click)="selectOrder(order)"
+      >
+        <div class="order-row__main">
+          <span class="order-mark">#{{ order.orderId }}</span>
+          <div>
+            <strong>{{ customerName(order.customerId) }}</strong>
+            <small>{{ customerEmail(order.customerId) }}</small>
+          </div>
+        </div>
+        <div class="order-row__meta">
+          <span>{{ order.orderDate | date: 'mediumDate' }}</span>
+          <button class="text-button" type="button" (click)="editOrder(order); $event.stopPropagation()">Edit</button>
+          <button class="text-button text-button--danger" type="button" (click)="removeOrder(order); $event.stopPropagation()">Delete</button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <aside class="panel order-detail" *ngIf="selectedOrder as order">
+    <p class="eyebrow">ORDER #{{ order.orderId }}</p>
+    <h2>{{ customerName(order.customerId) }}</h2>
+    <p class="muted">{{ customerEmail(order.customerId) }}</p>
+    <div class="detail-line"><span>Order date</span><strong>{{ order.orderDate | date: 'medium' }}</strong></div>
+    <div class="detail-line"><span>Products</span><strong>{{ selectedItems.length }} line items</strong></div>
+
+    <h3 class="subheading">Items</h3>
+    <div class="empty-state empty-state--small" *ngIf="selectedItems.length === 0">No products have been added to this order.</div>
+    <div class="line-item" *ngFor="let item of selectedItems">
+      <div>
+        <strong>{{ productName(item.productId) }}</strong>
+        <small>{{ item.quantity }} × {{ item.unitPrice | currency }}</small>
+      </div>
+      <div class="line-item__actions">
+        <button class="text-button" type="button" (click)="editItem(item)">Edit</button>
+        <button class="icon-button icon-button--danger" type="button" aria-label="Remove item" (click)="removeItem(item)">×</button>
+      </div>
+    </div>
+
+    <form class="add-item-form" [formGroup]="itemForm" (ngSubmit)="addItem()" novalidate>
+      <h3 class="subheading">{{ editingItemId === null ? 'Add a product' : 'Edit order item' }}</h3>
+      <div class="field">
+        <label for="orderProduct">Product</label>
+        <select id="orderProduct" formControlName="productId">
+          <option [ngValue]="0" disabled>Select a product</option>
+          <option *ngFor="let product of products" [ngValue]="product.productId">
+            {{ product.productName }} · {{ product.stock }} available
+          </option>
+        </select>
+      </div>
+      <div class="form-grid form-grid--compact">
+        <div class="field">
+          <label for="itemQuantity">Quantity</label>
+          <input id="itemQuantity" type="number" min="1" step="1" formControlName="quantity" />
+          <small class="field-error" *ngIf="itemForm.controls.quantity.touched && itemForm.controls.quantity.invalid">Quantity must be at least one.</small>
+        </div>
+        <div class="field">
+          <label for="itemPrice">Unit price</label>
+          <input id="itemPrice" type="number" min="0.01" step="0.01" formControlName="unitPrice" />
+          <small class="field-error" *ngIf="itemForm.controls.unitPrice.touched && itemForm.controls.unitPrice.invalid">Enter a positive price.</small>
+        </div>
+      </div>
+      <button class="button button--primary button--full" type="submit" [disabled]="saving">
+        {{ saving ? 'Saving…' : editingItemId === null ? 'Add to order' : 'Save item' }}
+      </button>
+      <button class="button button--quiet button--full" type="button" *ngIf="editingItemId !== null" (click)="cancelItemEdit()">
+        Cancel editing
+      </button>
+    </form>
+  </aside>
+  <aside class="panel order-placeholder" *ngIf="!selectedOrder">
+    <span class="empty-state__icon">↖</span>
+    <strong>Select an order</strong>
+    <span>Choose an order to view its customer and line items.</span>
+  </aside>
+</section>

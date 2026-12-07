@@ -1,0 +1,75 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">CATALOG</p>
+    <h1>Categories</h1>
+    <p class="page-subtitle">Organize products into clear, easy-to-browse groups.</p>
+  </div>
+  <span class="stat-pill">{{ categories.length }} total</span>
+</section>
+
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="notice notice--success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+<div class="content-grid content-grid--form">
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">CATEGORY LIST</p>
+        <h2>All categories</h2>
+      </div>
+      <input
+        class="search-input"
+        type="search"
+        placeholder="Search categories"
+        aria-label="Search categories"
+        [(ngModel)]="searchTerm"
+      />
+    </div>
+
+    <div class="loading-state" *ngIf="loading">Loading categories…</div>
+    <div class="empty-state" *ngIf="!loading && filteredCategories.length === 0">
+      <span class="empty-state__icon">◇</span>
+      <strong>No categories found</strong>
+      <span>Add a category to start organizing your catalog.</span>
+    </div>
+    <div class="table-wrap" *ngIf="!loading && filteredCategories.length > 0">
+      <table>
+        <thead>
+          <tr><th>Name</th><th class="table-actions">Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let category of filteredCategories">
+            <td><span class="category-dot"></span>{{ category.categoryName }}</td>
+            <td class="table-actions">
+              <button class="text-button" type="button" (click)="edit(category)">Edit</button>
+              <button class="text-button text-button--danger" type="button" (click)="remove(category)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="panel form-panel">
+    <p class="eyebrow">{{ editingId === null ? 'NEW CATEGORY' : 'EDIT CATEGORY' }}</p>
+    <h2>{{ editingId === null ? 'Add a category' : 'Update category' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <label for="categoryName">Category name</label>
+      <input id="categoryName" formControlName="categoryName" placeholder="e.g. Home & Living" />
+      <small class="field-error" *ngIf="form.controls.categoryName.touched && form.controls.categoryName.hasError('required')">
+        Enter a category name.
+      </small>
+      <small class="field-error" *ngIf="form.controls.categoryName.touched && form.controls.categoryName.hasError('maxlength')">
+        Keep the name to 100 characters or fewer.
+      </small>
+      <div class="form-actions">
+        <button class="button button--primary" type="submit" [disabled]="saving">
+          {{ saving ? 'Saving…' : editingId === null ? 'Add category' : 'Save changes' }}
+        </button>
+        <button class="button button--quiet" type="button" *ngIf="editingId !== null" (click)="cancelEdit()">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </aside>
+</div>

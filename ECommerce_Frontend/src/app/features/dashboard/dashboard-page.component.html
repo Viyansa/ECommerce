@@ -1,0 +1,57 @@
+<section class="welcome-panel">
+  <div>
+    <p class="eyebrow eyebrow--light">STORE OVERVIEW</p>
+    <h1>Good business starts with a clear view.</h1>
+    <p>Manage your catalog, customers and orders from one calm workspace.</p>
+  </div>
+  <a class="button button--light" routerLink="/orders">＋ Create an order</a>
+</section>
+
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="loading-state panel" *ngIf="loading">Loading your store overview…</div>
+<ng-container *ngIf="!loading && !errorMessage">
+  <section class="metrics-grid" aria-label="Store totals">
+    <article class="metric-card">
+      <span class="metric-card__label">Products</span>
+      <strong>{{ products.length }}</strong>
+      <a routerLink="/products">View inventory <span aria-hidden="true">↗</span></a>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__label">Categories</span>
+      <strong>{{ categories.length }}</strong>
+      <a routerLink="/categories">Manage categories <span aria-hidden="true">↗</span></a>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__label">Customers</span>
+      <strong>{{ customers.length }}</strong>
+      <a routerLink="/customers">View customers <span aria-hidden="true">↗</span></a>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__label">Orders</span>
+      <strong>{{ orders.length }}</strong>
+      <a routerLink="/orders">View orders <span aria-hidden="true">↗</span></a>
+    </article>
+  </section>
+
+  <section class="dashboard-bottom">
+    <div class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">LATEST ACTIVITY</p><h2>Recent orders</h2></div>
+        <a class="text-button" routerLink="/orders">All orders ↗</a>
+      </div>
+      <div class="empty-state empty-state--small" *ngIf="recentOrders.length === 0">Orders will appear here after they are created.</div>
+      <div class="recent-order" *ngFor="let order of recentOrders">
+        <span class="order-mark">#{{ order.orderId }}</span>
+        <div><strong>{{ customerName(order.customerId) }}</strong><small>{{ order.orderDate | date: 'mediumDate' }}</small></div>
+        <span class="badge">Order</span>
+      </div>
+    </div>
+    <aside class="panel inventory-note">
+      <div class="note-icon">✳</div>
+      <p class="eyebrow">INVENTORY CHECK</p>
+      <h2>{{ lowStockCount }} products running low</h2>
+      <p>Products with fewer than five units are flagged for a quick review.</p>
+      <a class="button button--quiet" routerLink="/products">Review inventory</a>
+    </aside>
+  </section>
+</ng-container>

@@ -1,0 +1,85 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">CUSTOMER DIRECTORY</p>
+    <h1>Customers</h1>
+    <p class="page-subtitle">Keep customer contact details up to date.</p>
+  </div>
+  <button class="button button--primary" type="button" (click)="startCreate()">＋ Add customer</button>
+</section>
+
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="notice notice--success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+<section class="panel form-panel" *ngIf="showForm">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">{{ editingId === null ? 'NEW CUSTOMER' : 'EDIT CUSTOMER' }}</p>
+      <h2>{{ editingId === null ? 'Add a customer' : 'Update customer' }}</h2>
+    </div>
+    <button class="icon-button" type="button" aria-label="Close form" (click)="cancelEdit()">×</button>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="form-grid">
+      <div class="field">
+        <label for="customerName">Customer name</label>
+        <input id="customerName" formControlName="customerName" placeholder="Full name" />
+        <small class="field-error" *ngIf="form.controls.customerName.touched && form.controls.customerName.invalid">
+          Enter a name of 150 characters or fewer.
+        </small>
+      </div>
+      <div class="field">
+        <label for="customerEmail">Email address</label>
+        <input id="customerEmail" type="email" formControlName="email" placeholder="name@example.com" />
+        <small class="field-error" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+          Enter a valid email address.
+        </small>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button button--primary" type="submit" [disabled]="saving">
+        {{ saving ? 'Saving…' : editingId === null ? 'Add customer' : 'Save changes' }}
+      </button>
+      <button class="button button--quiet" type="button" (click)="cancelEdit()">Cancel</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">CUSTOMER LIST</p>
+      <h2>{{ customers.length }} customers</h2>
+    </div>
+    <input
+      class="search-input"
+      type="search"
+      placeholder="Search name or email"
+      aria-label="Search customers"
+      [(ngModel)]="searchTerm"
+    />
+  </div>
+  <div class="loading-state" *ngIf="loading">Loading customers…</div>
+  <div class="empty-state" *ngIf="!loading && filteredCustomers.length === 0">
+    <span class="empty-state__icon">◎</span>
+    <strong>No customers found</strong>
+    <span>Add a customer or adjust your search.</span>
+  </div>
+  <div class="table-wrap" *ngIf="!loading && filteredCustomers.length > 0">
+    <table>
+      <thead><tr><th>Customer</th><th>Email</th><th class="table-actions">Actions</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let customer of filteredCustomers">
+          <td>
+            <span class="avatar">{{ customer.customerName.charAt(0).toUpperCase() }}</span>
+            {{ customer.customerName }}
+          </td>
+          <td class="muted">{{ customer.email }}</td>
+          <td class="table-actions">
+            <button class="text-button" type="button" (click)="edit(customer)">Edit</button>
+            <button class="text-button text-button--danger" type="button" (click)="remove(customer)">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
