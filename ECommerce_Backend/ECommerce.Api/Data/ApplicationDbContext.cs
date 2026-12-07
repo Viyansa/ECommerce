@@ -1,0 +1,76 @@
+using ECommerce.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace ECommerce.Api.Data;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
+{
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.HasKey(category => category.CategoryId);
+            entity.Property(category => category.CategoryName).IsRequired().HasMaxLength(100);
+            entity.HasIndex(category => category.CategoryName).IsUnique();
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.ToTable("Products", table =>
+            {
+                table.HasCheckConstraint("CK_Products_Price_NonNegative", "[Price] >= 0");
+                table.HasCheckConstraint("CK_Products_Stock_NonNegative", "[Stock] >= 0");
+            });
+            entity.HasKey(product => product.ProductId);
+            entity.Property(product => product.ProductName).IsRequired().HasMaxLength(200);
+            entity.Property(product => product.Price).HasPrecision(18, 2);
+            entity.HasOne(product => product.Category)
+                .WithMany(category => category.Products)
+                .HasForeignKey(product => product.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Customer>(entity =>
+        {
+            entity.HasKey(customer => customer.CustomerId);
+            entity.Property(customer => customer.CustomerName).IsRequired().HasMaxLength(150);
+            entity.Property(customer => customer.Email).IsRequired().HasMaxLength(256);
+            entity.HasIndex(customer => customer.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.HasKey(order => order.OrderId);
+            entity.Property(order => order.OrderDate).IsRequired();
+            entity.HasOne(order => order.Customer)
+                .WithMany(customer => customer.Orders)
+                .HasForeignKey(order => order.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<OrderItem>(entity =>
+        {
+            entity.ToTable("OrderItems", table =>
+            {
+                table.HasCheckConstraint("CK_OrderItems_Quantity_Positive", "[Quantity] > 0");
+                table.HasCheckConstraint("CK_OrderItems_UnitPrice_NonNegative", "[UnitPrice] >= 0");
+            });
+            entity.HasKey(orderItem => orderItem.OrderItemId);
+            entity.Property(orderItem => orderItem.UnitPrice).HasPrecision(18, 2);
+            entity.HasOne(orderItem => orderItem.Order)
+                .WithMany(order => order.OrderItems)
+                .HasForeignKey(orderItem => orderItem.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(orderItem => orderItem.Product)
+                .WithMany(product => product.OrderItems)
+                .HasForeignKey(orderItem => orderItem.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}
