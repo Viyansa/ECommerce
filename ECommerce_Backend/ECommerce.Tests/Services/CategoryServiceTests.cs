@@ -100,6 +100,53 @@ public class CategoryServiceTests
     }
 
     [Fact]
+    public async Task GetByIdAsync_ReturnsMappedCategory()
+    {
+        _repository.Setup(repository => repository.GetByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Category { CategoryId = 9, CategoryName = "Music" });
+
+        var result = await _service.GetByIdAsync(9);
+
+        Assert.Equal(new CategoryResponse(9, "Music"), result);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ThrowsWhenCategoryDoesNotExist()
+    {
+        _repository.Setup(repository => repository.GetByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Category?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _service.UpdateAsync(9, new CategoryRequest { CategoryName = "Music" }));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RejectsNameUsedByAnotherCategory()
+    {
+        var category = new Category { CategoryId = 9, CategoryName = "Music" };
+        _repository.Setup(repository => repository.GetByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(category);
+        _repository.Setup(repository => repository.ExistsAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Category, bool>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _service.UpdateAsync(9, new CategoryRequest { CategoryName = "Books" }));
+
+        _repository.Verify(repository => repository.Update(It.IsAny<Category>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ThrowsWhenCategoryDoesNotExist()
+    {
+        _repository.Setup(repository => repository.GetByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Category?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.DeleteAsync(9));
+    }
+
+    [Fact]
     public async Task CreateAsync_RejectsEmptyCategoryName()
     {
         await Assert.ThrowsAsync<BusinessValidationException>(() =>

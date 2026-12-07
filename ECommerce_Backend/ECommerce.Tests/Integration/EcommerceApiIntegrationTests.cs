@@ -1,0 +1,200 @@
+using System.Net;
+using System.Net.Http.Json;
+using ECommerce.Api.Data;
+using ECommerce.Api.DTOs;
+using ECommerce.Tests.Helpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ECommerce.Tests.Integration;
+
+public class EcommerceApiIntegrationTests : IAsyncLifetime
+{
+    private TestDatabaseFactory _database = null!;
+    private TestApiApplicationFactory _factory = null!;
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync()
+    {
+        _database = await TestDatabaseFactory.CreateAsync();
+        _factory = new TestApiApplicationFactory(_database.Connection);
+        _client = _factory.CreateClient();
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await context.Database.EnsureCreatedAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _factory.DisposeAsync();
+        await _database.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ApiStartsAndSwaggerListsControllers()
+    {
+        var response = await _client.GetAsync("/swagger/v1/swagger.json");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var swagger = await response.Content.ReadAsStringAsync();
+        Assert.Contains("/api/Categories", swagger);
+        Assert.Contains("/api/Products", swagger);
+        Assert.Contains("/api/Customers", swagger);
+        Assert.Contains("/api/Orders", swagger);
+        Assert.Contains("/api/OrderItems", swagger);
+    }
+
+    [Fact]
+    public async Task CrudEndpointsWorkTogetherAgainstSqlite()
+    {
+        var category = await CreateAsync<CategoryResponse>(
+            "/api/Categories",
+            new CategoryRequest { CategoryName = "Books" });
+        Assert.Equal(HttpStatusCode.Created, category.StatusCode);
+        var categoryValue = Assert.IsType<CategoryResponse>(category.Value);
+
+        var categoryList = await _client.GetFromJsonAsync<List<CategoryResponse>>("/api/Categories");
+        Assert.Contains(categoryList!, item => item.CategoryId == categoryValue.CategoryId);
+        Assert.Equal(
+            categoryValue.CategoryId,
+            (await _client.GetFromJsonAsync<CategoryResponse>($"/api/Categories/{categoryValue.CategoryId}"))!
+            .CategoryId);
+
+        var updatedCategory = await _client.PutAsJsonAsync(
+            $"/api/Categories/{categoryValue.CategoryId}",
+            new CategoryRequest { CategoryName = "Updated Books" });
+        Assert.Equal(HttpStatusCode.OK, updatedCategory.StatusCode);
+
+        var duplicateCategory = await _client.PostAsJsonAsync(
+            "/api/Categories",
+            new CategoryRequest { CategoryName = "Updated Books" });
+        Assert.Equal(HttpStatusCode.Conflict, duplicateCategory.StatusCode);
+
+        var customerResult = await CreateAsync<CustomerResponse>(
+            "/api/Customers",
+            new CustomerRequest { CustomerName = "Casey", Email = "casey@example.com" });
+        Assert.Equal(HttpStatusCode.Created, customerResult.StatusCode);
+        var customer = Assert.IsType<CustomerResponse>(customerResult.Value);
+        Assert.Contains(
+            (await _client.GetFromJsonAsync<List<CustomerResponse>>("/api/Customers"))!,
+            item => item.CustomerId == customer.CustomerId);
+        Assert.Equal(customer.CustomerId,
+            (await _client.GetFromJsonAsync<CustomerResponse>($"/api/Customers/{customer.CustomerId}"))!.CustomerId);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync(
+            $"/api/Customers/{customer.CustomerId}",
+            new CustomerRequest { CustomerName = "Casey Updated", Email = "casey@example.com" })).StatusCode);
+
+        var productResult = await CreateAsync<ProductResponse>(
+            "/api/Products",
+            new ProductRequest
+            {
+                ProductName = "Novel",
+                Price = 12.50m,
+                Stock = 10,
+                CategoryId = categoryValue.CategoryId
+            });
+        Assert.Equal(HttpStatusCode.Created, productResult.StatusCode);
+        var product = Assert.IsType<ProductResponse>(productResult.Value);
+        Assert.Contains(
+            (await _client.GetFromJsonAsync<List<ProductResponse>>("/api/Products"))!,
+            item => item.ProductId == product.ProductId);
+        Assert.Equal(product.ProductId,
+            (await _client.GetFromJsonAsync<ProductResponse>($"/api/Products/{product.ProductId}"))!.ProductId);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync(
+            $"/api/Products/{product.ProductId}",
+            new ProductRequest
+            {
+                ProductName = "Updated Novel",
+                Price = 15m,
+                Stock = 8,
+                CategoryId = categoryValue.CategoryId
+            })).StatusCode);
+
+        var orderResult = await CreateAsync<OrderResponse>(
+            "/api/Orders",
+            new OrderRequest { OrderDate = DateTime.UtcNow, CustomerId = customer.CustomerId });
+        Assert.Equal(HttpStatusCode.Created, orderResult.StatusCode);
+        var order = Assert.IsType<OrderResponse>(orderResult.Value);
+        Assert.Contains(
+            (await _client.GetFromJsonAsync<List<OrderResponse>>("/api/Orders"))!,
+            item => item.OrderId == order.OrderId);
+        Assert.Equal(order.OrderId,
+            (await _client.GetFromJsonAsync<OrderResponse>($"/api/Orders/{order.OrderId}"))!.OrderId);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync(
+            $"/api/Orders/{order.OrderId}",
+            new OrderRequest { OrderDate = DateTime.UtcNow.AddMinutes(1), CustomerId = customer.CustomerId }))
+            .StatusCode);
+
+        var orderItemResult = await CreateAsync<OrderItemResponse>(
+            "/api/OrderItems",
+            new OrderItemRequest
+            {
+                Quantity = 2,
+                UnitPrice = 15m,
+                OrderId = order.OrderId,
+                ProductId = product.ProductId
+            });
+        Assert.Equal(HttpStatusCode.Created, orderItemResult.StatusCode);
+        var orderItem = Assert.IsType<OrderItemResponse>(orderItemResult.Value);
+        Assert.Contains(
+            (await _client.GetFromJsonAsync<List<OrderItemResponse>>("/api/OrderItems"))!,
+            item => item.OrderItemId == orderItem.OrderItemId);
+        Assert.Equal(orderItem.OrderItemId,
+            (await _client.GetFromJsonAsync<OrderItemResponse>(
+                $"/api/OrderItems/{orderItem.OrderItemId}"))!.OrderItemId);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync(
+            $"/api/OrderItems/{orderItem.OrderItemId}",
+            new OrderItemRequest
+            {
+                Quantity = 3,
+                UnitPrice = 15m,
+                OrderId = order.OrderId,
+                ProductId = product.ProductId
+            })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _client.DeleteAsync($"/api/OrderItems/{orderItem.OrderItemId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _client.DeleteAsync($"/api/Orders/{order.OrderId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _client.DeleteAsync($"/api/Products/{product.ProductId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _client.DeleteAsync($"/api/Customers/{customer.CustomerId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _client.DeleteAsync($"/api/Categories/{categoryValue.CategoryId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task InvalidAndMissingRequestsReturnExpectedErrors()
+    {
+        var invalidProduct = await _client.PostAsJsonAsync("/api/Products", new ProductRequest
+        {
+            ProductName = "",
+            Price = 0,
+            Stock = -1,
+            CategoryId = 0
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidProduct.StatusCode);
+
+        var invalidEmail = await _client.PostAsJsonAsync("/api/Customers", new CustomerRequest
+        {
+            CustomerName = "Casey",
+            Email = "not-an-email"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidEmail.StatusCode);
+
+        var missingCategory = await _client.GetAsync("/api/Categories/999999");
+        Assert.Equal(HttpStatusCode.NotFound, missingCategory.StatusCode);
+    }
+
+    private async Task<(HttpStatusCode StatusCode, object? Value)> CreateAsync<T>(
+        string route,
+        object request)
+    {
+        var response = await _client.PostAsJsonAsync(route, request);
+        var result = await response.Content.ReadFromJsonAsync<T>();
+        return (response.StatusCode, result);
+    }
+}
