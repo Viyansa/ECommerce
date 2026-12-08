@@ -4,7 +4,9 @@ using ECommerce.Api.Models;
 
 namespace ECommerce.Api.Services;
 
-public class CategoryService(IGenericRepository<Category> repository) : ICategoryService
+public class CategoryService(
+    IGenericRepository<Category> repository,
+    IGenericRepository<Product> products) : ICategoryService
 {
     public async Task<IReadOnlyList<CategoryResponse>> GetAllAsync(CancellationToken cancellationToken = default) =>
         (await repository.GetAllAsync(cancellationToken))
@@ -63,6 +65,11 @@ public class CategoryService(IGenericRepository<Category> repository) : ICategor
     {
         var category = await repository.GetByIdAsync(id, cancellationToken)
             ?? throw new NotFoundException($"Category {id} was not found.");
+        if (await products.ExistsAsync(product => product.CategoryId == id, cancellationToken))
+        {
+            throw new ConflictException($"Category {id} cannot be deleted while products are assigned to it.");
+        }
+
         repository.Delete(category);
         await repository.SaveChangesAsync(cancellationToken);
     }
