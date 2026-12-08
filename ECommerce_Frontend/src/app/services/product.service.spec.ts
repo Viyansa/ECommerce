@@ -56,4 +56,16 @@ describe('ProductService', () => {
 
     expect((receivedError as Error).message).toContain('Cannot reach the API');
   });
+
+  it('surfaces a not-found response from the API', () => {
+    let receivedError: unknown;
+    service.getById(404).subscribe({ error: (error: unknown) => receivedError = error });
+
+    http.expectOne('/api/Products/404').flush(
+      { detail: 'Product not found.' },
+      { status: 404, statusText: 'Not Found' },
+    );
+
+    expect((receivedError as Error).message).toBe('Product not found.');
+  });
 });

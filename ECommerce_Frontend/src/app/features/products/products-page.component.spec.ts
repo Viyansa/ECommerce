@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CategoryService } from '../../services/category.service';
 import { ProductService } from '../../services/product.service';
 import { ProductsPageComponent } from './products-page.component';
@@ -85,5 +85,45 @@ describe('ProductsPageComponent', () => {
     fixture.componentInstance.save();
 
     expect(productsApi.create).not.toHaveBeenCalled();
+  });
+
+  it('creates a valid product and shows confirmation', () => {
+    const fixture = TestBed.createComponent(ProductsPageComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.startCreate();
+    fixture.componentInstance.form.setValue({
+      productName: 'Desk lamp',
+      price: 24.5,
+      stock: 3,
+      categoryId: 2,
+    });
+
+    fixture.componentInstance.save();
+
+    expect(productsApi.create).toHaveBeenCalledWith({
+      productName: 'Desk lamp',
+      price: 24.5,
+      stock: 3,
+      categoryId: 2,
+    });
+    expect(fixture.componentInstance.successMessage).toBe('Product added.');
+  });
+
+  it('submits product edits and displays API errors', () => {
+    productsApi.update.mockReturnValueOnce(throwError(() => new Error('Update rejected')));
+    const fixture = TestBed.createComponent(ProductsPageComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.edit(product);
+    fixture.componentInstance.form.controls.stock.setValue(6);
+
+    fixture.componentInstance.save();
+
+    expect(productsApi.update).toHaveBeenCalledWith(4, {
+      productName: 'Desk lamp',
+      price: 24.5,
+      stock: 6,
+      categoryId: 2,
+    });
+    expect(fixture.componentInstance.errorMessage).toBe('Update rejected');
   });
 });
