@@ -1,0 +1,25 @@
+<section class="auth-shell">
+  <div class="auth-card panel">
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1>Sign in</h1>
+    <div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" formControlName="email" />
+      <small class="field-error" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+        Enter a valid email address.
+      </small>
+
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" formControlName="password" />
+      <small class="field-error" *ngIf="form.controls.password.touched && form.controls.password.invalid">
+        Enter your password.
+      </small>
+
+      <button class="button button--primary" type="submit" [disabled]="loading">
+        {{ loading ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+    <p class="auth-switch">New customer? <a routerLink="/register">Create an account</a></p>
+  </div>
+</section>

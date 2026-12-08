@@ -10,6 +10,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,6 +19,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.HasKey(category => category.CategoryId);
             entity.Property(category => category.CategoryName).IsRequired().HasMaxLength(100);
             entity.HasIndex(category => category.CategoryName).IsUnique();
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(user => user.UserId);
+            entity.Property(user => user.Name).IsRequired().HasMaxLength(150);
+            entity.Property(user => user.Email).IsRequired().HasMaxLength(256);
+            entity.Property(user => user.PasswordHash).IsRequired().HasMaxLength(512);
+            entity.Property(user => user.Role).IsRequired().HasMaxLength(20);
+            entity.Property(user => user.IsActive).IsRequired();
+            entity.HasIndex(user => user.Email).IsUnique();
         });
 
         modelBuilder.Entity<Product>(entity =>

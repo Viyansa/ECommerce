@@ -1,0 +1,37 @@
+<section class="auth-shell">
+  <div class="auth-card panel">
+    <p class="eyebrow">CREATE ACCOUNT</p>
+    <h1>Register</h1>
+    <div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="registerName">Name</label>
+      <input id="registerName" formControlName="name" />
+      <small class="field-error" *ngIf="form.controls.name.touched && form.controls.name.invalid">
+        Enter a name between 2 and 150 characters.
+      </small>
+
+      <label for="registerEmail">Email</label>
+      <input id="registerEmail" type="email" formControlName="email" />
+      <small class="field-error" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+        Enter a valid email address.
+      </small>
+
+      <label for="registerPassword">Password</label>
+      <input id="registerPassword" type="password" formControlName="password" />
+      <small class="field-error" *ngIf="form.controls.password.touched && form.controls.password.invalid">
+        Use 8+ characters with uppercase, lowercase, and a number.
+      </small>
+
+      <label for="registerConfirmPassword">Confirm password</label>
+      <input id="registerConfirmPassword" type="password" formControlName="confirmPassword" />
+      <small class="field-error" *ngIf="form.controls.confirmPassword.touched && form.hasError('passwordMismatch')">
+        Passwords do not match.
+      </small>
+
+      <button class="button button--primary" type="submit" [disabled]="loading">
+        {{ loading ? 'Creating…' : 'Create account' }}
+      </button>
+    </form>
+    <p class="auth-switch">Already registered? <a routerLink="/login">Sign in</a></p>
+  </div>
+</section>

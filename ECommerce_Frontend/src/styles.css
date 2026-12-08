@@ -634,6 +634,38 @@ tbody tr:last-child td {
   color: var(--ink);
 }
 
+.auth-shell {
+  display: grid;
+  min-height: calc(100vh - 130px);
+  place-items: center;
+}
+
+.auth-card {
+  width: min(420px, 100%);
+  padding: 2rem;
+}
+
+.auth-card form {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.auth-card form .button {
+  margin-top: 0.8rem;
+}
+
+.auth-switch {
+  margin: 1.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .detail-copy .button {
   margin-top: 1rem;
 }

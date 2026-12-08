@@ -5,6 +5,9 @@ using ECommerce.Api.DTOs;
 using ECommerce.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Identity;
+using ECommerce.Api.Models;
+using System.Net.Http.Headers;
 
 namespace ECommerce.Tests.Integration;
 
@@ -23,6 +26,27 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await context.Database.EnsureCreatedAsync();
+        var passwordHasher = new PasswordHasher<User>();
+        var admin = new User
+        {
+            Name = "Integration Admin",
+            Email = "integration-admin@ecommerce.local",
+            Role = "Admin",
+            IsActive = true
+        };
+        admin.PasswordHash = passwordHasher.HashPassword(admin, "Admin@123");
+        context.Users.Add(admin);
+        await context.SaveChangesAsync();
+
+        var login = await _client.PostAsJsonAsync("/api/Auth/login", new LoginRequest
+        {
+            Email = admin.Email,
+            Password = "Admin@123"
+        });
+        login.EnsureSuccessStatusCode();
+        var auth = await login.Content.ReadFromJsonAsync<AuthResponse>();
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", auth!.Token);
     }
 
     public async Task DisposeAsync()
@@ -191,11 +215,46 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, missingCategory.StatusCode);
     }
 
+    [Fact]
+    public async Task RoleAuthorizationDistinguishesAdminAndCustomer()
+    {
+        var registration = await _client.PostAsJsonAsync("/api/Auth/register", new RegisterRequest
+        {
+            Name = "Integration Customer",
+            Email = "integration-customer@ecommerce.local",
+            Password = "Customer@123"
+        });
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+        var customer = await registration.Content.ReadFromJsonAsync<AuthResponse>();
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", customer!.Token);
+        var customerCreate = await _client.PostAsJsonAsync(
+            "/api/Categories",
+            new CategoryRequest { CategoryName = "Forbidden Category" });
+        Assert.Equal(HttpStatusCode.Forbidden, customerCreate.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        var unauthenticatedCreate = await _client.PostAsJsonAsync(
+            "/api/Categories",
+            new CategoryRequest { CategoryName = "Unauthorized Category" });
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthenticatedCreate.StatusCode);
+
+        var publicCategories = await _client.GetAsync("/api/Categories");
+        Assert.Equal(HttpStatusCode.OK, publicCategories.StatusCode);
+    }
+
     private async Task<(HttpStatusCode StatusCode, object? Value)> CreateAsync<T>(
         string route,
         object request)
     {
         var response = await _client.PostAsJsonAsync(route, request);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(
+                $"POST {route} returned {(int)response.StatusCode} {response.StatusCode}: {body}");
+        }
         var result = await response.Content.ReadFromJsonAsync<T>();
         return (response.StatusCode, result);
     }

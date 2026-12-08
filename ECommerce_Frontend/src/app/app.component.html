@@ -26,6 +26,14 @@
     <header class="topbar">
       <span class="topbar__label">ECOMMERCE MANAGEMENT</span>
       <span class="topbar__date">{{ today | date: 'fullDate' }}</span>
+      <ng-container *ngIf="currentUser$ | async as user; else authLinks">
+        <span class="topbar__user">{{ user.name }} · {{ user.role }}</span>
+        <button class="text-button" type="button" (click)="logout()">Logout</button>
+      </ng-container>
+      <ng-template #authLinks>
+        <a class="text-button" routerLink="/login">Login</a>
+        <a class="text-button" routerLink="/register">Register</a>
+      </ng-template>
     </header>
     <div class="page-content">
       <router-outlet />

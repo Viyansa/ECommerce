@@ -1,11 +1,13 @@
 using ECommerce.Api.DTOs;
 using ECommerce.Api.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ECommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class OrderItemsController(IOrderItemService service) : ControllerBase
 {
     [HttpGet]

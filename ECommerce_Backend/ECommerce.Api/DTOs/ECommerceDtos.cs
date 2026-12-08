@@ -2,6 +2,37 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ECommerce.Api.DTOs;
 
+public sealed class RegisterRequest
+{
+    [Required, StringLength(150, MinimumLength = 2)]
+    public string Name { get; set; } = string.Empty;
+
+    [Required, EmailAddress, StringLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, StringLength(128, MinimumLength = 8)]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$",
+        ErrorMessage = "Password must contain an uppercase letter, lowercase letter, and number.")]
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed class LoginRequest
+{
+    [Required, EmailAddress, StringLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed record AuthResponse(
+    string Token,
+    int UserId,
+    string Name,
+    string Email,
+    string Role,
+    DateTimeOffset ExpiresAt);
+
 public class CategoryRequest
 {
     [Required, StringLength(100)]
