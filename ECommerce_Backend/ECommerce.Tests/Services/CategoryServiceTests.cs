@@ -9,11 +9,12 @@ namespace ECommerce.Tests.Services;
 public class CategoryServiceTests
 {
     private readonly Mock<IGenericRepository<Category>> _repository = new();
+    private readonly Mock<IGenericRepository<Product>> _products = new();
     private readonly CategoryService _service;
 
     public CategoryServiceTests()
     {
-        _service = new CategoryService(_repository.Object);
+        _service = new CategoryService(_repository.Object, _products.Object);
     }
 
     [Fact]
@@ -71,11 +72,32 @@ public class CategoryServiceTests
         var category = new Category { CategoryId = 3, CategoryName = "Games" };
         _repository.Setup(repository => repository.GetByIdAsync(3, It.IsAny<CancellationToken>()))
             .ReturnsAsync(category);
+        _products.Setup(repository => repository.ExistsAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Product, bool>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         await _service.DeleteAsync(3);
 
         _repository.Verify(repository => repository.Delete(category), Times.Once);
         _repository.Verify(repository => repository.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_RejectsCategoryWithProducts()
+    {
+        var category = new Category { CategoryId = 3, CategoryName = "Games" };
+        _repository.Setup(repository => repository.GetByIdAsync(3, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(category);
+        _products.Setup(repository => repository.ExistsAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Product, bool>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.DeleteAsync(3));
+
+        _repository.Verify(repository => repository.Delete(It.IsAny<Category>()), Times.Never);
+        _repository.Verify(repository => repository.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

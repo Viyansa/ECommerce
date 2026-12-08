@@ -97,6 +97,8 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
             });
         Assert.Equal(HttpStatusCode.Created, productResult.StatusCode);
         var product = Assert.IsType<ProductResponse>(productResult.Value);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await _client.DeleteAsync($"/api/Categories/{categoryValue.CategoryId}")).StatusCode);
         Assert.Contains(
             (await _client.GetFromJsonAsync<List<ProductResponse>>("/api/Products"))!,
             item => item.ProductId == product.ProductId);

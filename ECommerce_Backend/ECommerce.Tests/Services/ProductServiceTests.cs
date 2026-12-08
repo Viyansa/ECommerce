@@ -118,6 +118,27 @@ public class ProductServiceTests
             }));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task CreateAsync_RejectsMissingProductName(string productName)
+    {
+            await Assert.ThrowsAsync<BusinessValidationException>(() =>
+                _service.CreateAsync(new ProductRequest
+                {
+                    ProductName = productName,
+                    Price = 19.95m,
+                    Stock = 4,
+                    CategoryId = 3
+                }));
+
+            _categories.Verify(repository => repository.ExistsAsync(
+                It.IsAny<Expression<Func<Category, bool>>>(),
+                It.IsAny<CancellationToken>()), Times.Never);
+            _products.Verify(repository => repository.AddAsync(
+                It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task CreateAsync_RejectsMissingCategory()
     {
