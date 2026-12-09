@@ -1,6 +1,7 @@
 import { AsyncPipe, DatePipe, NgFor, NgIf } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { CartService } from './services/cart.service';
 import { AuthService } from './services/auth.service';
 
 @Component({
@@ -12,9 +13,11 @@ import { AuthService } from './services/auth.service';
 })
 export class App {
   private readonly auth = inject(AuthService);
+  private readonly cart = inject(CartService);
   private readonly router = inject(Router);
   readonly today = new Date();
   readonly currentUser$ = this.auth.auth$;
+  readonly cartCount$ = this.cart.cartCount$;
   readonly navigation = [
     { label: 'Overview', path: '/dashboard', icon: '⌂' },
     { label: 'Categories', path: '/categories', icon: '◇' },

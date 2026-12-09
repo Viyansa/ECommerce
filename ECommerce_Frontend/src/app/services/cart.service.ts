@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, catchError, of, switchMap, tap, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { getApiErrorMessage, handleApiError } from '../core/http/api-error';
 import { Cart, CartItemRequest } from '../core/models/ecommerce.models';
@@ -13,6 +13,10 @@ export class CartService {
   private readonly cartState = new BehaviorSubject<Cart | null>(null);
 
   readonly cart$ = this.cartState.asObservable();
+  readonly cartCount$ = this.cart$.pipe(
+    map((cart) => cart?.items.reduce((count, item) => count + item.quantity, 0) ?? 0),
+  );
+  readonly cartTotal$ = this.cart$.pipe(map((cart) => cart?.total ?? 0));
 
   getCart(): Observable<Cart | null> {
     return this.http.get<Cart>(this.url).pipe(

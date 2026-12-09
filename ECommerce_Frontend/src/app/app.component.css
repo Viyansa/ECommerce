@@ -86,6 +86,19 @@
   text-align: center;
 }
 
+.cart-count {
+  display: inline-grid;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  margin-left: auto;
+  place-items: center;
+  border-radius: 999px;
+  background: #c5f06e;
+  color: #14251f;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
 .sidebar-footer {
   display: flex;
   align-items: center;
