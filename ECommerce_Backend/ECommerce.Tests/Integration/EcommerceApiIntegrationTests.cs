@@ -68,6 +68,142 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
         Assert.Contains("/api/Customers", swagger);
         Assert.Contains("/api/Orders", swagger);
         Assert.Contains("/api/OrderItems", swagger);
+        Assert.Contains("/api/Products/search", swagger);
+        Assert.Contains("/api/Cart", swagger);
+    }
+
+    [Fact]
+    public async Task CustomerCanRegisterAuthenticateAndManageOnlyTheirOwnCart()
+    {
+        int productId;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var category = new Category { CategoryName = "Cart Integration" };
+            context.Categories.Add(category);
+            await context.SaveChangesAsync();
+            var product = new Product
+            {
+                ProductName = "Cart Test Lamp",
+                Price = 12.50m,
+                Stock = 5,
+                CategoryId = category.CategoryId
+            };
+            context.Products.Add(product);
+            await context.SaveChangesAsync();
+            productId = product.ProductId;
+        }
+
+        var register = new RegisterRequest
+        {
+            Name = "Cart Customer",
+            Email = "cart-customer@ecommerce.local",
+            Password = "Customer@123"
+        };
+        var registration = await _client.PostAsJsonAsync("/api/Auth/register", register);
+        Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
+
+        var login = await _client.PostAsJsonAsync("/api/Auth/login", new LoginRequest
+        {
+            Email = register.Email,
+            Password = register.Password
+        });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var auth = await login.Content.ReadFromJsonAsync<AuthResponse>();
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", auth!.Token);
+
+        var added = await _client.PostAsJsonAsync(
+            $"/api/Cart/items/{productId}",
+            new CartItemRequest { Quantity = 2 });
+        Assert.Equal(HttpStatusCode.OK, added.StatusCode);
+        var cart = await added.Content.ReadFromJsonAsync<CartResponse>();
+        var item = Assert.Single(cart!.Items);
+        Assert.Equal(25m, item.Subtotal);
+        Assert.Equal(25m, cart.Total);
+
+        var incremented = await _client.PostAsJsonAsync(
+            $"/api/Cart/items/{productId}",
+            new CartItemRequest { Quantity = 1 });
+        Assert.Equal(HttpStatusCode.OK, incremented.StatusCode);
+        cart = await incremented.Content.ReadFromJsonAsync<CartResponse>();
+        item = Assert.Single(cart!.Items);
+        Assert.Equal(3, item.Quantity);
+
+        var quantityUpdate = await _client.PutAsJsonAsync(
+            $"/api/Cart/items/{item.CartItemId}",
+            new CartItemRequest { Quantity = 4 });
+        Assert.Equal(HttpStatusCode.OK, quantityUpdate.StatusCode);
+        cart = await quantityUpdate.Content.ReadFromJsonAsync<CartResponse>();
+        item = Assert.Single(cart!.Items);
+        Assert.Equal(50m, cart.Total);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(
+            $"/api/Cart/items/{productId}",
+            new CartItemRequest { Quantity = 2 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync(
+            $"/api/Cart/items/{item.CartItemId}",
+            new CartItemRequest { Quantity = 0 })).StatusCode);
+
+        var otherRegistration = await _client.PostAsJsonAsync("/api/Auth/register", new RegisterRequest
+        {
+            Name = "Other Cart Customer",
+            Email = "other-cart-customer@ecommerce.local",
+            Password = "Customer@123"
+        });
+        Assert.Equal(HttpStatusCode.Created, otherRegistration.StatusCode);
+        var otherLogin = await _client.PostAsJsonAsync("/api/Auth/login", new LoginRequest
+        {
+            Email = "other-cart-customer@ecommerce.local",
+            Password = "Customer@123"
+        });
+        var otherAuth = await otherLogin.Content.ReadFromJsonAsync<AuthResponse>();
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", otherAuth!.Token);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/api/Cart")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _client.PutAsJsonAsync($"/api/Cart/items/{item.CartItemId}",
+                new CartItemRequest { Quantity = 1 })).StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", auth.Token);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await _client.DeleteAsync($"/api/Cart/items/{item.CartItemId}")).StatusCode);
+        var emptyCart = await _client.GetFromJsonAsync<CartResponse>("/api/Cart");
+        Assert.Empty(emptyCart!.Items);
+    }
+
+    [Fact]
+    public async Task ProductSearchEndpointReturnsPagedFilteredResultsAndValidatesPagination()
+    {
+        var category = await CreateAsync<CategoryResponse>(
+            "/api/Categories",
+            new CategoryRequest { CategoryName = "Search Integration" });
+        var categoryId = Assert.IsType<CategoryResponse>(category.Value).CategoryId;
+        await CreateAsync<ProductResponse>("/api/Products", new ProductRequest
+        {
+            ProductName = "Search Lamp A",
+            Price = 20m,
+            Stock = 5,
+            CategoryId = categoryId
+        });
+        await CreateAsync<ProductResponse>("/api/Products", new ProductRequest
+        {
+            ProductName = "Search Lamp B",
+            Price = 30m,
+            Stock = 5,
+            CategoryId = categoryId
+        });
+
+        var search = await _client.GetFromJsonAsync<ProductSearchResponse>(
+            $"/api/Products/search?Keyword=lamp&CategoryId={categoryId}&MinPrice=20&MaxPrice=30" +
+            "&SortBy=price&SortOrder=desc&PageNumber=1&PageSize=1");
+
+        Assert.Equal(2, search!.TotalCount);
+        Assert.Equal(2, search.TotalPages);
+        Assert.Equal("Search Lamp B", Assert.Single(search.Products).ProductName);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _client.GetAsync("/api/Products/search?PageNumber=0")).StatusCode);
     }
 
     [Fact]

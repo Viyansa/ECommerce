@@ -58,6 +58,66 @@ public class ProductRequest
 
 public record ProductResponse(int ProductId, string ProductName, decimal Price, int Stock, int CategoryId);
 
+/// <summary>Filters, sorts, and paginates product search results.</summary>
+public sealed record ProductSearchRequest
+{
+    [StringLength(200)]
+    public string? Keyword { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? CategoryId { get; init; }
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? MinPrice { get; init; }
+
+    [Range(typeof(decimal), "0", "9999999999999999")]
+    public decimal? MaxPrice { get; init; }
+
+    /// <summary>Sort field: name, productName, or price.</summary>
+    public string SortBy { get; init; } = "name";
+
+    /// <summary>Sort direction: asc or desc.</summary>
+    public string SortOrder { get; init; } = "asc";
+
+    [Range(1, int.MaxValue)]
+    public int PageNumber { get; init; } = 1;
+
+    [Range(1, 100)]
+    public int PageSize { get; init; } = 10;
+}
+
+/// <summary>A page of matching products and its pagination metadata.</summary>
+public sealed record ProductSearchResponse(
+    IReadOnlyList<ProductResponse> Products,
+    int TotalCount,
+    int PageNumber,
+    int PageSize,
+    int TotalPages);
+
+/// <summary>Quantity requested for a product in the customer's cart.</summary>
+public sealed record CartItemRequest
+{
+    [Range(1, int.MaxValue)]
+    public int Quantity { get; init; }
+}
+
+/// <summary>A product and calculated subtotal in a customer's cart.</summary>
+public sealed record CartItemResponse(
+    int CartItemId,
+    int ProductId,
+    string ProductName,
+    decimal UnitPrice,
+    int Quantity,
+    decimal Subtotal);
+
+/// <summary>The authenticated customer's cart and its calculated total.</summary>
+public sealed record CartResponse(
+    int CartId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    IReadOnlyList<CartItemResponse> Items,
+    decimal Total);
+
 public class CustomerRequest
 {
     [Required, StringLength(150)]

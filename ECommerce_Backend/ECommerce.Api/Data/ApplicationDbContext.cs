@@ -11,6 +11,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +32,37 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(user => user.Role).IsRequired().HasMaxLength(20);
             entity.Property(user => user.IsActive).IsRequired();
             entity.HasIndex(user => user.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<Cart>(entity =>
+        {
+            entity.HasKey(cart => cart.CartId);
+            entity.Property(cart => cart.CreatedAt).IsRequired();
+            entity.Property(cart => cart.UpdatedAt).IsRequired();
+            entity.HasOne(cart => cart.User)
+                .WithOne(user => user.Cart)
+                .HasForeignKey<Cart>(cart => cart.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CartItem>(entity =>
+        {
+            entity.ToTable("CartItems", table =>
+            {
+                table.HasCheckConstraint("CK_CartItems_Quantity_Positive", "[Quantity] > 0");
+                table.HasCheckConstraint("CK_CartItems_UnitPrice_NonNegative", "[UnitPrice] >= 0");
+            });
+            entity.HasKey(cartItem => cartItem.CartItemId);
+            entity.Property(cartItem => cartItem.UnitPrice).HasPrecision(18, 2);
+            entity.HasIndex(cartItem => new { cartItem.CartId, cartItem.ProductId }).IsUnique();
+            entity.HasOne(cartItem => cartItem.Cart)
+                .WithMany(cart => cart.Items)
+                .HasForeignKey(cartItem => cartItem.CartId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(cartItem => cartItem.Product)
+                .WithMany(product => product.CartItems)
+                .HasForeignKey(cartItem => cartItem.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Product>(entity =>

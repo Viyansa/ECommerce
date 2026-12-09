@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:5022
+@token = replace-with-customer-jwt
+@productId = 1
+@cartItemId = 1
+
+### Register a customer
+POST {{baseUrl}}/api/Auth/register
+Content-Type: application/json
+
+{
+  "name": "Cart Customer",
+  "email": "cart-customer@example.com",
+  "password": "Customer@123"
+}
+
+### Log in as a customer; use the returned token below
+POST {{baseUrl}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "cart-customer@example.com",
+  "password": "Customer@123"
+}
+
+### Search products
+GET {{baseUrl}}/api/Products/search?keyword=lamp&minPrice=10&maxPrice=100&sortBy=price&sortOrder=asc&pageNumber=1&pageSize=10
+
+### Invalid search page returns 400 Bad Request
+GET {{baseUrl}}/api/Products/search?pageNumber=0
+
+### Add a product to the authenticated customer's cart
+POST {{baseUrl}}/api/Cart/items/{{productId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 2
+}
+
+### View the authenticated customer's cart
+GET {{baseUrl}}/api/Cart
+Authorization: Bearer {{token}}
+
+### Update a cart item's quantity
+PUT {{baseUrl}}/api/Cart/items/{{cartItemId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 3
+}
+
+### Remove a cart item
+DELETE {{baseUrl}}/api/Cart/items/{{cartItemId}}
+Authorization: Bearer {{token}}
+
+### Invalid cart quantity returns 400 Bad Request
+POST {{baseUrl}}/api/Cart/items/{{productId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 0
+}

@@ -11,9 +11,11 @@ public class ProductServiceTests
 {
     private readonly Mock<IGenericRepository<Product>> _products = new();
     private readonly Mock<IGenericRepository<Category>> _categories = new();
+    private readonly Mock<IProductSearchRepository> _search = new();
     private readonly ProductService _service;
 
-    public ProductServiceTests() => _service = new ProductService(_products.Object, _categories.Object);
+    public ProductServiceTests() =>
+        _service = new ProductService(_products.Object, _categories.Object, _search.Object);
 
     [Fact]
     public async Task CreateAsync_AddsProductForExistingCategory()
@@ -157,6 +159,31 @@ public class ProductServiceTests
             .ReturnsAsync((Product?)null);
 
         await Assert.ThrowsAsync<NotFoundException>(() => _service.GetByIdAsync(11));
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    public async Task SearchAsync_RejectsInvalidPagination(int pageNumber, int pageSize)
+    {
+        await Assert.ThrowsAsync<BusinessValidationException>(() =>
+            _service.SearchAsync(new ProductSearchRequest
+            {
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            }));
+
+        _search.Verify(repository => repository.SearchAsync(
+            It.IsAny<string?>(),
+            It.IsAny<int?>(),
+            It.IsAny<decimal?>(),
+            It.IsAny<decimal?>(),
+            It.IsAny<bool>(),
+            It.IsAny<bool>(),
+            It.IsAny<int>(),
+            It.IsAny<int>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

@@ -6,12 +6,66 @@ namespace ECommerce.Api.Services;
 
 public class ProductService(
     IGenericRepository<Product> products,
-    IGenericRepository<Category> categories) : IProductService
+    IGenericRepository<Category> categories,
+    IProductSearchRepository searchRepository) : IProductService
 {
     public async Task<IReadOnlyList<ProductResponse>> GetAllAsync(CancellationToken cancellationToken = default) =>
         (await products.GetAllAsync(cancellationToken))
         .Select(product => ToResponse(product))
         .ToList();
+
+    public async Task<ProductSearchResponse> SearchAsync(
+        ProductSearchRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.PageNumber < 1)
+            throw new BusinessValidationException("Page number must be greater than zero.");
+        if (request.PageSize < 1 || request.PageSize > 100)
+            throw new BusinessValidationException("Page size must be between 1 and 100.");
+        if ((long)(request.PageNumber - 1) * request.PageSize > int.MaxValue)
+            throw new BusinessValidationException("The requested page is too large.");
+        if (request.CategoryId is <= 0)
+            throw new BusinessValidationException("Category ID must be greater than zero.");
+        if (request.MinPrice is < 0 || request.MaxPrice is < 0)
+            throw new BusinessValidationException("Price filters cannot be negative.");
+        if (request.MinPrice.HasValue && request.MaxPrice.HasValue &&
+            request.MinPrice.Value > request.MaxPrice.Value)
+        {
+            throw new BusinessValidationException("Minimum price cannot exceed maximum price.");
+        }
+
+        var sortByPrice = request.SortBy?.ToLowerInvariant() switch
+        {
+            "name" => false,
+            "productname" => false,
+            "price" => true,
+            _ => throw new BusinessValidationException("Sort by must be 'name', 'productName', or 'price'.")
+        };
+        var descending = request.SortOrder?.ToLowerInvariant() switch
+        {
+            "asc" => false,
+            "desc" => true,
+            _ => throw new BusinessValidationException("Sort order must be 'asc' or 'desc'.")
+        };
+
+        var (matches, totalCount) = await searchRepository.SearchAsync(
+            request.Keyword?.Trim(),
+            request.CategoryId,
+            request.MinPrice,
+            request.MaxPrice,
+            sortByPrice,
+            descending,
+            request.PageNumber,
+            request.PageSize,
+            cancellationToken);
+
+        return new ProductSearchResponse(
+            matches.Select(ToResponse).ToList(),
+            totalCount,
+            request.PageNumber,
+            request.PageSize,
+            (int)Math.Ceiling(totalCount / (double)request.PageSize));
+    }
 
     public async Task<ProductResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {

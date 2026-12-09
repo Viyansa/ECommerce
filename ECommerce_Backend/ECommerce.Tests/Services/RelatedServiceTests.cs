@@ -13,7 +13,8 @@ public class RelatedServiceTests
     {
         var productRepository = new Mock<IGenericRepository<Product>>();
         var categoryRepository = new Mock<IGenericRepository<Category>>();
-        var service = new ProductService(productRepository.Object, categoryRepository.Object);
+        var searchRepository = new Mock<IProductSearchRepository>();
+        var service = new ProductService(productRepository.Object, categoryRepository.Object, searchRepository.Object);
 
         await Assert.ThrowsAsync<BusinessValidationException>(() => service.CreateAsync(new ProductRequest
         {
@@ -29,11 +30,12 @@ public class RelatedServiceTests
     {
         var productRepository = new Mock<IGenericRepository<Product>>();
         var categoryRepository = new Mock<IGenericRepository<Category>>();
+        var searchRepository = new Mock<IProductSearchRepository>();
         categoryRepository.Setup(repository => repository.ExistsAsync(
                 It.IsAny<System.Linq.Expressions.Expression<Func<Category, bool>>>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
-        var service = new ProductService(productRepository.Object, categoryRepository.Object);
+        var service = new ProductService(productRepository.Object, categoryRepository.Object, searchRepository.Object);
 
         await Assert.ThrowsAsync<NotFoundException>(() => service.CreateAsync(new ProductRequest
         {

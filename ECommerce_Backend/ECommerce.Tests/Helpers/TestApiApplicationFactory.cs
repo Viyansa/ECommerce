@@ -75,6 +75,7 @@ public sealed class TestApiApplicationFactory(SqliteConnection connection) : Web
 
             var token = authorization.ToString()["Bearer ".Length..].Trim();
             string role = "Customer";
+            var userId = 0;
             try
             {
                 var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
@@ -83,14 +84,21 @@ public sealed class TestApiApplicationFactory(SqliteConnection connection) : Web
                         claim.Type == "role" ||
                         claim.Type.EndsWith("/role", StringComparison.OrdinalIgnoreCase))
                     ?.Value ?? "Customer";
+                int.TryParse(jwt.Claims.FirstOrDefault(claim =>
+                        claim.Type == ClaimTypes.NameIdentifier ||
+                        claim.Type == JwtRegisteredClaimNames.Sub ||
+                        claim.Type.EndsWith("/nameidentifier", StringComparison.OrdinalIgnoreCase))
+                    ?.Value, out userId);
             }
             catch
             {
                 role = "Admin";
             }
 
-            var principal = new ClaimsPrincipal(new ClaimsIdentity(
-                new[] { new Claim(ClaimTypes.Role, role) }, "Test"));
+            var claims = new List<Claim> { new(ClaimTypes.Role, role) };
+            if (userId > 0)
+                claims.Add(new Claim(ClaimTypes.NameIdentifier, userId.ToString()));
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
             var ticket = new AuthenticationTicket(principal, "Test");
             return Task.FromResult(AuthenticateResult.Success(ticket));
         }

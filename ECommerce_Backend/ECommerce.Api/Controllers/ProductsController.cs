@@ -14,6 +14,13 @@ public class ProductsController(IProductService service) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<ProductResponse>>> GetAll(CancellationToken cancellationToken) =>
         Ok(await service.GetAllAsync(cancellationToken));
 
+    [HttpGet("search")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ProductSearchResponse>> Search(
+        [FromQuery] ProductSearchRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await service.SearchAsync(request, cancellationToken));
+
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<ProductResponse>> GetById(int id, CancellationToken cancellationToken) =>

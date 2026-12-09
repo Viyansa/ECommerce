@@ -14,6 +14,9 @@ public interface ICategoryService
 public interface IProductService
 {
     Task<IReadOnlyList<ProductResponse>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<ProductSearchResponse> SearchAsync(
+        ProductSearchRequest request,
+        CancellationToken cancellationToken = default);
     Task<ProductResponse> GetByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<ProductResponse> CreateAsync(ProductRequest request, CancellationToken cancellationToken = default);
     Task<ProductResponse> UpdateAsync(int id, ProductRequest request, CancellationToken cancellationToken = default);
@@ -51,4 +54,20 @@ public interface IAuthService
 {
     Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
     Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default);
+}
+
+public interface ICartService
+{
+    Task<CartResponse> AddItemAsync(
+        int userId,
+        int productId,
+        int quantity,
+        CancellationToken cancellationToken = default);
+    Task<CartResponse> GetCartAsync(int userId, CancellationToken cancellationToken = default);
+    Task<CartResponse> UpdateItemQuantityAsync(
+        int userId,
+        int cartItemId,
+        int quantity,
+        CancellationToken cancellationToken = default);
+    Task RemoveItemAsync(int userId, int cartItemId, CancellationToken cancellationToken = default);
 }
