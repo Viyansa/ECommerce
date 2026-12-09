@@ -12,8 +12,9 @@
     <button class="button button--quiet" type="button" (click)="viewDetails.emit(product.productId)">
       Details
     </button>
-    <button class="button button--quiet" type="button" (click)="edit.emit(product)">Edit</button>
+    <button *ngIf="adminActions" class="button button--quiet" type="button" (click)="edit.emit(product)">Edit</button>
     <button
+      *ngIf="adminActions"
       class="icon-button icon-button--danger"
       type="button"
       aria-label="Delete {{ product.productName }}"

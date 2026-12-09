@@ -1,16 +1,21 @@
 <section class="page-heading">
   <div>
-    <p class="eyebrow">YOUR CATALOG</p>
+    <p class="eyebrow">SHOP THE CATALOG</p>
     <h1>Products</h1>
-    <p class="page-subtitle">Manage product details, pricing, stock and categories.</p>
+    <p class="page-subtitle">Search products, compare prices and find what you need.</p>
   </div>
-  <button class="button button--primary" type="button" (click)="startCreate()">＋ Add product</button>
+  <button
+    *ngIf="isAdmin"
+    class="button button--primary"
+    type="button"
+    (click)="startCreate()"
+  >＋ Add product</button>
 </section>
 
 <div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
 <div class="notice notice--success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
 
-<section class="panel form-panel product-form" *ngIf="showForm">
+<section class="panel form-panel product-form" *ngIf="showForm && isAdmin">
   <div class="panel-heading">
     <div>
       <p class="eyebrow">{{ editingId === null ? 'NEW PRODUCT' : 'EDIT PRODUCT' }}</p>
@@ -64,32 +69,86 @@
 <section class="panel">
   <div class="panel-heading">
     <div>
-      <p class="eyebrow">PRODUCT INVENTORY</p>
-      <h2>{{ products.length }} products</h2>
+      <p class="eyebrow">PRODUCT CATALOG</p>
+      <h2>{{ (searchState$ | async)?.totalCount ?? 0 }} products</h2>
     </div>
-    <input
-      class="search-input"
-      type="search"
-      placeholder="Search products or categories"
-      aria-label="Search products or categories"
-      [(ngModel)]="searchTerm"
-    />
   </div>
 
-  <div class="loading-state" *ngIf="loading">Loading products…</div>
-  <div class="empty-state" *ngIf="!loading && filteredProducts.length === 0">
-    <span class="empty-state__icon">▧</span>
-    <strong>No products found</strong>
-    <span>Add a product or change your search.</span>
-  </div>
-  <div class="product-grid" *ngIf="!loading && filteredProducts.length > 0">
-    <app-product-card
-      *ngFor="let product of filteredProducts"
-      [product]="product"
-      [categoryName]="categoryName(product.categoryId)"
-      (edit)="edit($event)"
-      (remove)="remove($event)"
-      (viewDetails)="viewDetails($event)"
-    />
-  </div>
+  <form class="catalog-filters" [formGroup]="searchForm">
+    <div class="field catalog-filters__keyword">
+      <label for="catalogKeyword">Search by product name</label>
+      <input
+        id="catalogKeyword"
+        type="search"
+        formControlName="keyword"
+        placeholder="Search products"
+        (input)="filtersChanged()"
+      />
+    </div>
+    <div class="field">
+      <label for="catalogCategory">Category</label>
+      <select id="catalogCategory" formControlName="categoryId" (change)="filtersChanged()">
+        <option [ngValue]="null">All categories</option>
+        <option *ngFor="let category of categories" [ngValue]="category.categoryId">{{ category.categoryName }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="minimumPrice">Minimum price</label>
+      <input id="minimumPrice" type="number" min="0" step="0.01" formControlName="minPrice" (input)="filtersChanged()" />
+    </div>
+    <div class="field">
+      <label for="maximumPrice">Maximum price</label>
+      <input id="maximumPrice" type="number" min="0" step="0.01" formControlName="maxPrice" (input)="filtersChanged()" />
+    </div>
+    <div class="field">
+      <label for="sortProducts">Sort by</label>
+      <select id="sortProducts" formControlName="sortBy" (change)="filtersChanged()">
+        <option value="name">Product name</option>
+        <option value="price">Price</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sortDirection">Direction</label>
+      <select id="sortDirection" formControlName="sortOrder" (change)="filtersChanged()">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+      </select>
+    </div>
+  </form>
+
+  <ng-container *ngIf="searchState$ | async as state">
+    <div class="loading-state" *ngIf="state.loading" role="status">Loading products…</div>
+    <div class="notice notice--error" *ngIf="state.error" role="alert">{{ state.error }}</div>
+    <div class="empty-state" *ngIf="!state.loading && !state.error && state.products.length === 0">
+      <span class="empty-state__icon">▧</span>
+      <strong>No products found</strong>
+      <span>Try changing your search or filters.</span>
+    </div>
+    <div class="product-grid" *ngIf="!state.loading && state.products.length > 0">
+      <app-product-card
+        *ngFor="let product of state.products"
+        [product]="product"
+        [categoryName]="categoryName(product.categoryId)"
+        [adminActions]="isAdmin"
+        (edit)="edit($event)"
+        (remove)="remove($event)"
+        (viewDetails)="viewDetails($event)"
+      />
+    </div>
+    <nav class="pagination" *ngIf="state.totalPages > 1" aria-label="Product pages">
+      <button
+        class="button button--quiet"
+        type="button"
+        [disabled]="state.pageNumber <= 1"
+        (click)="changePage(state.pageNumber - 1, state.totalPages)"
+      >Previous</button>
+      <span>Page {{ state.pageNumber }} of {{ state.totalPages }}</span>
+      <button
+        class="button button--quiet"
+        type="button"
+        [disabled]="state.pageNumber >= state.totalPages"
+        (click)="changePage(state.pageNumber + 1, state.totalPages)"
+      >Next</button>
+    </nav>
+  </ng-container>
 </section>
