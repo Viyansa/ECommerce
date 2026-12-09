@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
 import { CategoryService } from '../../services/category.service';
 import { ProductService } from '../../services/product.service';
 import { ProductsPageComponent } from './products-page.component';
@@ -13,8 +14,15 @@ describe('ProductsPageComponent', () => {
     stock: 3,
     categoryId: 2,
   };
+  const searchResponse = {
+    products: [product],
+    totalCount: 1,
+    pageNumber: 1,
+    pageSize: 12,
+    totalPages: 1,
+  };
   const productsApi = {
-    getAll: vi.fn().mockReturnValue(of([product])),
+    search: vi.fn().mockReturnValue(of(searchResponse)),
     create: vi.fn().mockReturnValue(of(product)),
     update: vi.fn().mockReturnValue(of(product)),
     delete: vi.fn().mockReturnValue(of(void 0)),
@@ -22,6 +30,7 @@ describe('ProductsPageComponent', () => {
   const categoriesApi = {
     getAll: vi.fn().mockReturnValue(of([{ categoryId: 2, categoryName: 'Lighting' }])),
   };
+  const auth = { hasRole: vi.fn().mockReturnValue(true) };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -30,17 +39,28 @@ describe('ProductsPageComponent', () => {
       providers: [
         { provide: ProductService, useValue: productsApi },
         { provide: CategoryService, useValue: categoriesApi },
+        { provide: AuthService, useValue: auth },
         provideRouter([]),
       ],
     }).compileComponents();
   });
 
-  it('loads products and categories and renders a product card', () => {
+  it('loads catalogue products and categories and renders a product card', () => {
     const fixture = TestBed.createComponent(ProductsPageComponent);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(productsApi.getAll).toHaveBeenCalledOnce();
+    expect(productsApi.search).toHaveBeenCalledOnce();
+    expect(productsApi.search).toHaveBeenCalledWith({
+      keyword: undefined,
+      categoryId: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+      sortBy: 'name',
+      sortOrder: 'asc',
+      pageNumber: 1,
+      pageSize: 12,
+    });
     expect(categoriesApi.getAll).toHaveBeenCalledOnce();
     expect(element.textContent).toContain('Desk lamp');
     expect(element.textContent).toContain('Lighting');
@@ -125,5 +145,62 @@ describe('ProductsPageComponent', () => {
       categoryId: 2,
     });
     expect(fixture.componentInstance.errorMessage).toBe('Update rejected');
+  });
+
+  it('sends category, price, sorting, and pagination filters to the search API', () => {
+    const fixture = TestBed.createComponent(ProductsPageComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.searchForm.patchValue({
+      keyword: ' lamp ',
+      categoryId: 2,
+      minPrice: 10,
+      maxPrice: 40,
+      sortBy: 'price',
+      sortOrder: 'desc',
+      pageNumber: 2,
+      pageSize: 5,
+    });
+
+    expect(productsApi.search).toHaveBeenLastCalledWith({
+      keyword: 'lamp',
+      categoryId: 2,
+      minPrice: 10,
+      maxPrice: 40,
+      sortBy: 'price',
+      sortOrder: 'desc',
+      pageNumber: 2,
+      pageSize: 5,
+    });
+  });
+
+  it('shows an empty state when there are no matching products', () => {
+    productsApi.search.mockReturnValueOnce(of({
+      products: [],
+      totalCount: 0,
+      pageNumber: 1,
+      pageSize: 12,
+      totalPages: 0,
+    }));
+    const fixture = TestBed.createComponent(ProductsPageComponent);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No products found');
+  });
+
+  it('shows API search errors', () => {
+    productsApi.search.mockReturnValueOnce(throwError(() => new Error('Search failed')));
+    const fixture = TestBed.createComponent(ProductsPageComponent);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Search failed');
+  });
+
+  it('shows category API errors instead of silently hiding a failed category filter', () => {
+    categoriesApi.getAll.mockReturnValueOnce(throwError(() => new Error('Categories unavailable')));
+    const fixture = TestBed.createComponent(ProductsPageComponent);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Categories unavailable');
   });
 });

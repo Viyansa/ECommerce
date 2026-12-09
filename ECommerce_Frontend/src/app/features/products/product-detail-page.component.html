@@ -8,8 +8,36 @@
     <h1>{{ item.productName }}</h1>
     <p class="detail-price">{{ item.price | currency }}</p>
     <p class="muted">Product #{{ item.productId }}</p>
+    <p class="muted">No product description is available.</p>
     <div class="detail-line"><span>Available stock</span><strong>{{ item.stock }}</strong></div>
     <div class="detail-line"><span>Category</span><strong>{{ categoryName }}</strong></div>
-    <a class="button button--primary" routerLink="/products">Back to products</a>
+    <div class="notice notice--success" *ngIf="cartMessage" role="status">{{ cartMessage }}</div>
+    <form
+      *ngIf="isCustomer"
+      class="detail-cart-form"
+      [formGroup]="quantityForm"
+      (ngSubmit)="addToCart()"
+    >
+      <div class="field">
+        <label for="productQuantity">Quantity</label>
+        <input
+          id="productQuantity"
+          type="number"
+          min="1"
+          [max]="item.stock"
+          step="1"
+          formControlName="quantity"
+        />
+        <small class="field-error" *ngIf="quantityForm.controls.quantity.touched && quantityForm.controls.quantity.invalid">
+          Enter a positive quantity.
+        </small>
+      </div>
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="addingToCart || item.stock === 0"
+      >{{ item.stock === 0 ? 'Out of stock' : addingToCart ? 'Adding…' : 'Add to cart' }}</button>
+    </form>
+    <a class="button button--quiet" routerLink="/products">Back to products</a>
   </div>
 </section>

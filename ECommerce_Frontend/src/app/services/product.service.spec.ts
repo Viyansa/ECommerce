@@ -29,6 +29,48 @@ describe('ProductService', () => {
     detail.flush({ productId: 4, productName: 'Lamp', price: 18.5, stock: 7, categoryId: 2 });
   });
 
+  it('searches with keyword, category, price, sorting, and page query parameters', () => {
+    let result: unknown;
+    service.search({
+      keyword: ' lamp ',
+      categoryId: 2,
+      minPrice: 10,
+      maxPrice: 25,
+      sortBy: 'price',
+      sortOrder: 'desc',
+      pageNumber: 2,
+      pageSize: 5,
+    }).subscribe((response) => result = response);
+
+    const request = http.expectOne((candidate) =>
+      candidate.url === '/api/Products/search'
+      && candidate.params.get('keyword') === 'lamp'
+      && candidate.params.get('categoryId') === '2'
+      && candidate.params.get('minPrice') === '10'
+      && candidate.params.get('maxPrice') === '25'
+      && candidate.params.get('sortBy') === 'price'
+      && candidate.params.get('sortOrder') === 'desc'
+      && candidate.params.get('pageNumber') === '2'
+      && candidate.params.get('pageSize') === '5',
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      products: [],
+      totalCount: 0,
+      pageNumber: 2,
+      pageSize: 5,
+      totalPages: 0,
+    });
+
+    expect(result).toEqual({
+      products: [],
+      totalCount: 0,
+      pageNumber: 2,
+      pageSize: 5,
+      totalPages: 0,
+    });
+  });
+
   it('creates, updates and deletes a product using backend DTO fields', () => {
     const payload = { productName: 'Lamp', price: 18.5, stock: 7, categoryId: 2 };
     service.create(payload).subscribe((product) => expect(product.productId).toBe(4));

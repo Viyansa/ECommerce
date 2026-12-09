@@ -42,6 +42,7 @@ describe('ProductCardComponent', () => {
   it('emits edit and remove events for its parent component', () => {
     const fixture = TestBed.createComponent(ProductCardComponent);
     fixture.componentRef.setInput('product', product);
+    fixture.componentRef.setInput('adminActions', true);
     fixture.detectChanges();
     const edited: Product[] = [];
     const removed: number[] = [];

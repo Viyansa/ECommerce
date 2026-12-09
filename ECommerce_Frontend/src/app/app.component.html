@@ -16,6 +16,16 @@
         <span class="nav-link__icon" aria-hidden="true">{{ item.icon }}</span>
         <span>{{ item.label }}</span>
       </a>
+      <a
+        *ngIf="(currentUser$ | async)?.role === 'Customer'"
+        class="nav-link"
+        routerLink="/cart"
+        routerLinkActive="nav-link--active"
+      >
+        <span class="nav-link__icon" aria-hidden="true">▣</span>
+        <span>Cart</span>
+        <span class="cart-count" *ngIf="cartCount$ | async as count">{{ count }}</span>
+      </a>
     </nav>
     <div class="sidebar-footer">
       <span class="status-indicator"></span>

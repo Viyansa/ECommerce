@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard } from './core/guards/auth.guards';
+import { adminGuard, customerGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -24,15 +24,19 @@ export const routes: Routes = [
   },
   {
     path: 'products',
-    canActivate: [adminGuard],
     loadComponent: () =>
       import('./features/products/products-page.component').then((module) => module.ProductsPageComponent),
   },
   {
     path: 'products/:id',
-    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/products/product-detail-page.component').then((module) => module.ProductDetailPageComponent),
+  },
+  {
+    path: 'cart',
+    canActivate: [customerGuard],
+    loadComponent: () =>
+      import('./features/cart/cart-page.component').then((module) => module.CartPageComponent),
   },
   {
     path: 'customers',
