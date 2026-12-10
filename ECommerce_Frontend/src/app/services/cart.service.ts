@@ -18,6 +18,10 @@ export class CartService {
   );
   readonly cartTotal$ = this.cart$.pipe(map((cart) => cart?.total ?? 0));
 
+  clearLocalCart(): void {
+    this.cartState.next(null);
+  }
+
   getCart(): Observable<Cart | null> {
     return this.http.get<Cart>(this.url).pipe(
       catchError((error: unknown) => {
@@ -34,7 +38,10 @@ export class CartService {
     }
     return this.http
       .post<Cart>(`${this.url}/items/${productId}`, { quantity } satisfies CartItemRequest)
-      .pipe(handleApiError(), tap((cart) => this.cartState.next(cart)));
+      .pipe(
+        handleApiError(),
+        tap((cart) => this.cartState.next(cart)),
+      );
   }
 
   updateQuantity(cartItemId: number, quantity: number): Observable<Cart> {
@@ -43,7 +50,10 @@ export class CartService {
     }
     return this.http
       .put<Cart>(`${this.url}/items/${cartItemId}`, { quantity } satisfies CartItemRequest)
-      .pipe(handleApiError(), tap((cart) => this.cartState.next(cart)));
+      .pipe(
+        handleApiError(),
+        tap((cart) => this.cartState.next(cart)),
+      );
   }
 
   removeItem(cartItemId: number): Observable<Cart | null> {

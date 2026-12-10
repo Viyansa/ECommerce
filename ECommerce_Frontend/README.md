@@ -44,6 +44,18 @@ To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use th
 ng test
 ```
 
+## Customer checkout and orders
+
+Customers can review their cart, place an order from `/checkout`, and view the
+result at `/order-confirmation/:id`. Order history and details are available at
+`/my-orders` and `/my-orders/:id`. Checkout sends the formatted delivery
+address to the backend, then records a simulated payment using the returned
+order total. Payment attempts can be retried from confirmation or order details.
+The existing `/orders` page remains the admin order-management page.
+
+The frontend uses the `/api` proxy configured in `proxy.conf.json`; the local
+backend is expected at `http://localhost:5022`.
+
 ## Running end-to-end tests
 
 For end-to-end (e2e) testing, run:

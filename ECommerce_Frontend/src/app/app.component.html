@@ -6,15 +6,30 @@
     </a>
     <p class="nav-caption">WORKSPACE</p>
     <nav aria-label="Main navigation">
+      <ng-container *ngFor="let item of navigation">
+        <a
+          *ngIf="
+            !item.role ||
+            !(currentUser$ | async)?.role ||
+            (currentUser$ | async)?.role === item.role
+          "
+          class="nav-link"
+          [routerLink]="item.path"
+          routerLinkActive="nav-link--active"
+          [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
+        >
+          <span class="nav-link__icon" aria-hidden="true">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      </ng-container>
       <a
-        *ngFor="let item of navigation"
+        *ngIf="(currentUser$ | async)?.role === 'Customer'"
         class="nav-link"
-        [routerLink]="item.path"
+        routerLink="/my-orders"
         routerLinkActive="nav-link--active"
-        [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' }"
       >
-        <span class="nav-link__icon" aria-hidden="true">{{ item.icon }}</span>
-        <span>{{ item.label }}</span>
+        <span class="nav-link__icon" aria-hidden="true">↗</span>
+        <span>My orders</span>
       </a>
       <a
         *ngIf="(currentUser$ | async)?.role === 'Customer'"

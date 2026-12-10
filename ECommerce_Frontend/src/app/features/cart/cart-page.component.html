@@ -29,7 +29,9 @@
                 aria-label="Decrease {{ item.productName }} quantity"
                 [disabled]="saving || item.quantity <= 1"
                 (click)="changeQuantity(item, -1)"
-              >−</button>
+              >
+                −
+              </button>
               <span aria-live="polite">{{ item.quantity }}</span>
               <button
                 class="icon-button"
@@ -37,7 +39,9 @@
                 aria-label="Increase {{ item.productName }} quantity"
                 [disabled]="saving"
                 (click)="changeQuantity(item, 1)"
-              >＋</button>
+              >
+                ＋
+              </button>
             </div>
             <strong class="cart-row__subtotal">{{ item.subtotal | currency }}</strong>
             <button
@@ -45,12 +49,17 @@
               type="button"
               [disabled]="saving"
               (click)="remove(item)"
-            >Remove</button>
+            >
+              Remove
+            </button>
           </article>
         </div>
         <div class="cart-total">
           <span>Cart total</span>
           <strong>{{ cart.total | currency }}</strong>
+        </div>
+        <div class="checkout-actions">
+          <a class="button button--primary" routerLink="/checkout">Proceed to checkout</a>
         </div>
       </section>
     </ng-container>

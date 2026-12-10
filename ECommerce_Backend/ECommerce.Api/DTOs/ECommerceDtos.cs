@@ -151,6 +151,7 @@ public sealed record CheckoutRequest
 public sealed record OrderItemDetailsResponse(
     int OrderItemId,
     int ProductId,
+    string ProductName,
     int Quantity,
     decimal UnitPrice,
     decimal Subtotal);

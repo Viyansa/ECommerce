@@ -107,6 +107,7 @@ public sealed class OrderManagementService(ApplicationDbContext context) : IOrde
             .AsNoTracking()
             .Where(order => order.UserId == userId)
             .Include(order => order.OrderItems)
+            .ThenInclude(item => item.Product)
             .Include(order => order.Payments)
             .OrderByDescending(order => order.OrderDate)
             .ToListAsync(cancellationToken);
@@ -211,6 +212,7 @@ public sealed class OrderManagementService(ApplicationDbContext context) : IOrde
         {
             var order = await context.Orders
                 .Include(candidate => candidate.OrderItems)
+                .ThenInclude(item => item.Product)
                 .Include(candidate => candidate.Payments)
                 .SingleOrDefaultAsync(candidate => candidate.OrderId == orderId, cancellationToken)
                 ?? throw new NotFoundException($"Order {orderId} was not found.");
@@ -238,6 +240,7 @@ public sealed class OrderManagementService(ApplicationDbContext context) : IOrde
         CancellationToken cancellationToken) =>
         await context.Orders
             .Include(order => order.OrderItems)
+            .ThenInclude(item => item.Product)
             .Include(order => order.Payments)
             .SingleOrDefaultAsync(
                 order => order.OrderId == orderId && order.UserId == userId,
@@ -274,6 +277,8 @@ public sealed class OrderManagementService(ApplicationDbContext context) : IOrde
             order.OrderItems.Select(item => new OrderItemDetailsResponse(
                 item.OrderItemId,
                 item.ProductId,
+                item.Product?.ProductName
+                    ?? throw new InvalidOperationException("The order item product was not loaded."),
                 item.Quantity,
                 item.UnitPrice,
                 item.UnitPrice * item.Quantity)).ToList(),

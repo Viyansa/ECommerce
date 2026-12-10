@@ -11,14 +11,16 @@ describe('CartPageComponent', () => {
     cartId: 5,
     createdAt: '2026-12-09T10:00:00Z',
     updatedAt: '2026-12-09T10:00:00Z',
-    items: [{
-      cartItemId: 9,
-      productId: 3,
-      productName: 'Lamp',
-      unitPrice: 12.5,
-      quantity: 2,
-      subtotal: 25,
-    }],
+    items: [
+      {
+        cartItemId: 9,
+        productId: 3,
+        productName: 'Lamp',
+        unitPrice: 12.5,
+        quantity: 2,
+        subtotal: 25,
+      },
+    ],
     total: 25,
   };
 
@@ -49,18 +51,26 @@ describe('CartPageComponent', () => {
     expect(content).toContain('2');
     expect(content).toContain('$25.00');
     expect(content).toContain('Cart total');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('a[href="/checkout"]'),
+    ).not.toBeNull();
   });
 
   it('updates quantities from the cart controls', async () => {
     const fixture = await createLoadedFixture();
     (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[aria-label="Increase Lamp quantity"]')!.click();
+      .querySelector<HTMLButtonElement>('[aria-label="Increase Lamp quantity"]')!
+      .click();
     fixture.detectChanges();
 
     const request = http.expectOne('/api/Cart/items/9');
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ quantity: 3 });
-    request.flush({ ...cart, total: 37.5, items: [{ ...cart.items[0], quantity: 3, subtotal: 37.5 }] });
+    request.flush({
+      ...cart,
+      total: 37.5,
+      items: [{ ...cart.items[0], quantity: 3, subtotal: 37.5 }],
+    });
     await fixture.whenStable();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('$37.50');
@@ -75,7 +85,9 @@ describe('CartPageComponent', () => {
 
   it('removes an item and refreshes the cart', async () => {
     const fixture = await createLoadedFixture();
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.text-button--danger')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.text-button--danger')!
+      .click();
 
     http.expectOne('/api/Cart/items/9').flush(null);
     http.expectOne('/api/Cart').flush({ ...cart, items: [], total: 0 });
@@ -98,11 +110,11 @@ describe('CartPageComponent', () => {
   it('displays API errors from cart operations', async () => {
     const fixture = await createLoadedFixture();
     (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[aria-label="Increase Lamp quantity"]')!.click();
-    http.expectOne('/api/Cart/items/9').flush(
-      { detail: 'Stock is insufficient.' },
-      { status: 400, statusText: 'Bad Request' },
-    );
+      .querySelector<HTMLButtonElement>('[aria-label="Increase Lamp quantity"]')!
+      .click();
+    http
+      .expectOne('/api/Cart/items/9')
+      .flush({ detail: 'Stock is insufficient.' }, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
     fixture.detectChanges();
 

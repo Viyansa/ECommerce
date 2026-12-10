@@ -233,6 +233,7 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
         var order = (await checkout.Content.ReadFromJsonAsync<OrderDetailsResponse>())!;
         Assert.Equal(16.50m, order.TotalAmount);
         Assert.Equal(8.25m, Assert.Single(order.Items).UnitPrice);
+        Assert.Equal("Order workflow product", Assert.Single(order.Items).ProductName);
 
         Assert.Equal(HttpStatusCode.OK,
             (await _client.GetAsync($"/api/Orders/history/{order.OrderId}")).StatusCode);

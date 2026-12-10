@@ -1,0 +1,71 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ORDER PLACED</p>
+    <h1>Thank you for your order</h1>
+    <p class="page-subtitle">Your order details and simulated payment status are below.</p>
+  </div>
+</section>
+
+<div class="loading-state panel" *ngIf="loading" role="status">Loading your order…</div>
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="notice notice--warning" *ngIf="paymentMessage" role="status">{{ paymentMessage }}</div>
+<div class="notice notice--error" *ngIf="canPay" role="status">
+  Payment is not complete yet. Retry the simulated payment below.
+</div>
+
+<section class="panel" *ngIf="order as current">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">CONFIRMATION</p>
+      <h2>Order #{{ current.orderId }}</h2>
+      <p class="muted">Placed {{ current.orderDate | date: 'medium' }}</p>
+    </div>
+    <span class="badge order-status">{{ current.orderStatus }}</span>
+  </div>
+
+  <div class="detail-line">
+    <span>Payment status</span>
+    <strong>{{ current.payments.at(-1)?.paymentStatus ?? 'Not paid' }}</strong>
+  </div>
+  <div class="detail-line">
+    <span>Payment method</span>
+    <strong>{{ current.payments.at(-1)?.paymentMethod ?? '—' }}</strong>
+  </div>
+  <p class="order-address">{{ current.deliveryAddress }}</p>
+
+  <div class="order-items">
+    <article class="order-item" *ngFor="let item of current.items">
+      <div>
+        <strong>{{ item.productName }}</strong>
+        <small>{{ item.quantity }} × {{ item.unitPrice | currency }}</small>
+      </div>
+      <strong>{{ item.subtotal | currency }}</strong>
+    </article>
+  </div>
+  <div class="order-total">
+    <span>Total</span><strong>{{ current.totalAmount | currency }}</strong>
+  </div>
+
+  <div class="order-actions" *ngIf="canPay">
+    <label class="sr-only" for="retryPaymentMethod">Payment method</label>
+    <select id="retryPaymentMethod" [(ngModel)]="paymentMethod">
+      <option value="Card">Card</option>
+      <option value="UPI">UPI</option>
+      <option value="BankTransfer">Bank transfer</option>
+      <option value="CashOnDelivery">Cash on delivery</option>
+    </select>
+    <button
+      class="button button--primary"
+      type="button"
+      [disabled]="paying"
+      (click)="retryPayment()"
+    >
+      {{ paying ? 'Processing…' : 'Retry simulated payment' }}
+    </button>
+  </div>
+
+  <div class="order-actions">
+    <a class="button button--quiet" routerLink="/my-orders">Order history</a>
+    <a class="button button--primary" routerLink="/products">Continue shopping</a>
+  </div>
+</section>

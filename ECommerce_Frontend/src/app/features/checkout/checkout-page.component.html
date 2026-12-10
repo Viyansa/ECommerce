@@ -1,0 +1,173 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">SECURE CHECKOUT</p>
+    <h1>Delivery details</h1>
+    <p class="page-subtitle">Confirm your items and where you would like them delivered.</p>
+  </div>
+</section>
+
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="loading-state panel" *ngIf="loading" role="status">Loading your cart…</div>
+
+<ng-container *ngIf="!loading">
+  <section class="panel empty-state" *ngIf="errorMessage">
+    <strong>We could not load your cart</strong>
+    <button class="button button--quiet" type="button" (click)="loadCart()">Try again</button>
+  </section>
+
+  <ng-container *ngIf="!errorMessage">
+    <section class="panel empty-state" *ngIf="!cart?.items?.length; else checkoutContent">
+      <span class="empty-state__icon" aria-hidden="true">▧</span>
+      <strong>Your cart is empty</strong>
+      <span>Add products before placing an order.</span>
+      <a class="button button--primary" routerLink="/products">Browse products</a>
+      <a class="text-button" routerLink="/cart">Return to cart</a>
+    </section>
+
+    <ng-template #checkoutContent>
+      <div class="checkout-layout">
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">DELIVERY</p>
+              <h2>Shipping address</h2>
+            </div>
+          </div>
+          <form [formGroup]="form" (ngSubmit)="placeOrder()" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="checkoutName">Full name</label>
+                <input id="checkoutName" formControlName="fullName" autocomplete="name" />
+                <small
+                  class="field-error"
+                  *ngIf="form.controls.fullName.touched && form.controls.fullName.invalid"
+                >
+                  Enter a name between 2 and 120 characters.
+                </small>
+              </div>
+              <div class="field">
+                <label for="checkoutPhone">Phone number</label>
+                <input
+                  id="checkoutPhone"
+                  formControlName="phoneNumber"
+                  autocomplete="tel"
+                  inputmode="tel"
+                  placeholder="+14155552671"
+                />
+                <small
+                  class="field-error"
+                  *ngIf="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid"
+                >
+                  Enter a valid phone number with 10 to 15 digits.
+                </small>
+              </div>
+            </div>
+            <div class="field">
+              <label for="checkoutAddress">Street address</label>
+              <input id="checkoutAddress" formControlName="address" autocomplete="street-address" />
+              <small
+                class="field-error"
+                *ngIf="form.controls.address.touched && form.controls.address.invalid"
+              >
+                Enter an address between 5 and 200 characters.
+              </small>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="checkoutCity">City</label>
+                <input id="checkoutCity" formControlName="city" autocomplete="address-level2" />
+                <small
+                  class="field-error"
+                  *ngIf="form.controls.city.touched && form.controls.city.invalid"
+                >
+                  Enter a city between 2 and 50 characters.
+                </small>
+              </div>
+              <div class="field">
+                <label for="checkoutState">State / region</label>
+                <input id="checkoutState" formControlName="state" autocomplete="address-level1" />
+                <small
+                  class="field-error"
+                  *ngIf="form.controls.state.touched && form.controls.state.invalid"
+                >
+                  Enter a state or region.
+                </small>
+              </div>
+            </div>
+            <div class="checkout-payment field">
+              <label for="checkoutPostalCode">Postal code</label>
+              <input
+                id="checkoutPostalCode"
+                formControlName="postalCode"
+                autocomplete="postal-code"
+                maxlength="10"
+              />
+              <small
+                class="field-error"
+                *ngIf="form.controls.postalCode.touched && form.controls.postalCode.invalid"
+              >
+                Enter a valid postal code (4–10 letters, numbers, spaces or hyphens).
+              </small>
+            </div>
+            <div class="field">
+              <label for="paymentMethod">Simulated payment method</label>
+              <select id="paymentMethod" formControlName="paymentMethod">
+                <option value="Card">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="BankTransfer">Bank transfer</option>
+                <option value="CashOnDelivery">Cash on delivery</option>
+              </select>
+            </div>
+
+            <div formArrayName="items" class="checkout-lines">
+              <article
+                class="checkout-line"
+                *ngFor="let item of orderItems; let index = index"
+                [formGroupName]="index"
+              >
+                <div class="checkout-line__product">
+                  <span class="product-card__icon" aria-hidden="true">▧</span>
+                  <div>
+                    <strong>{{ item.controls.productName.value }}</strong>
+                    <small
+                      >{{ item.controls.quantity.value }} ×
+                      {{ item.controls.unitPrice.value | currency }}</small
+                    >
+                  </div>
+                </div>
+                <strong>
+                  {{ item.controls.quantity.value * item.controls.unitPrice.value | currency }}
+                </strong>
+              </article>
+            </div>
+
+            <div class="checkout-actions">
+              <a class="button button--quiet" routerLink="/cart">Back to cart</a>
+              <button class="button button--primary" type="submit" [disabled]="submitting">
+                {{ submitting ? 'Placing order…' : 'Place order · ' + (totalAmount | currency) }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="panel checkout-summary">
+          <p class="eyebrow">ORDER SUMMARY</p>
+          <h2>{{ orderItems.length }} {{ orderItems.length === 1 ? 'item' : 'items' }}</h2>
+          <div class="detail-line" *ngFor="let item of orderItems">
+            <span>{{ item.controls.productName.value }} × {{ item.controls.quantity.value }}</span>
+            <strong>{{
+              item.controls.quantity.value * item.controls.unitPrice.value | currency
+            }}</strong>
+          </div>
+          <div class="checkout-total">
+            <span>Total</span>
+            <strong>{{ totalAmount | currency }}</strong>
+          </div>
+          <p class="muted checkout-note">
+            The order total is recalculated by the server using current product prices.
+          </p>
+        </aside>
+      </div>
+    </ng-template>
+  </ng-container>
+</ng-container>

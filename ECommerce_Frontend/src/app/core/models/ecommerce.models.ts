@@ -98,3 +98,41 @@ export interface OrderItemRequest {
   orderId: number;
   productId: number;
 }
+
+export interface CheckoutRequest {
+  deliveryAddress: string;
+}
+
+export interface OrderItemDetails {
+  orderItemId: number;
+  productId: number;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface Payment {
+  paymentId: number;
+  orderId: number;
+  paymentMethod: string;
+  amount: number;
+  paymentStatus: 'Pending' | 'Succeeded' | 'Failed' | 'Refunded';
+}
+
+export interface PaymentRequest {
+  paymentMethod: string;
+  amount: number;
+  simulateFailure?: boolean;
+}
+
+export interface OrderDetails {
+  orderId: number;
+  orderDate: string;
+  totalAmount: number;
+  orderStatus:
+    'Pending' | 'Paid' | 'PaymentFailed' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+  deliveryAddress: string;
+  items: OrderItemDetails[];
+  payments: Payment[];
+}

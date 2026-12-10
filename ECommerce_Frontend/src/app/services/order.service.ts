@@ -5,9 +5,13 @@ import { environment } from '../../environments/environment';
 import { handleApiError } from '../core/http/api-error';
 import {
   Order,
+  OrderDetails,
   OrderItem,
   OrderItemRequest,
   OrderRequest,
+  CheckoutRequest,
+  Payment,
+  PaymentRequest,
 } from '../core/models/ecommerce.models';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +19,33 @@ export class OrderService {
   private readonly http = inject(HttpClient);
   private readonly ordersUrl = `${environment.apiBaseUrl}/Orders`;
   private readonly itemsUrl = `${environment.apiBaseUrl}/OrderItems`;
+  private readonly customerOrdersUrl = `${this.ordersUrl}/history`;
+
+  checkout(request: CheckoutRequest): Observable<OrderDetails> {
+    return this.http
+      .post<OrderDetails>(`${this.ordersUrl}/checkout`, request)
+      .pipe(handleApiError());
+  }
+
+  getHistory(): Observable<OrderDetails[]> {
+    return this.http.get<OrderDetails[]>(this.customerOrdersUrl).pipe(handleApiError());
+  }
+
+  getHistoryOrder(id: number): Observable<OrderDetails> {
+    return this.http.get<OrderDetails>(`${this.customerOrdersUrl}/${id}`).pipe(handleApiError());
+  }
+
+  processPayment(id: number, request: PaymentRequest): Observable<Payment> {
+    return this.http
+      .post<Payment>(`${this.customerOrdersUrl}/${id}/payments`, request)
+      .pipe(handleApiError());
+  }
+
+  cancelCustomerOrder(id: number): Observable<OrderDetails> {
+    return this.http
+      .post<OrderDetails>(`${this.customerOrdersUrl}/${id}/cancel`, {})
+      .pipe(handleApiError());
+  }
 
   getAll(): Observable<Order[]> {
     return this.http.get<Order[]>(this.ordersUrl).pipe(handleApiError());

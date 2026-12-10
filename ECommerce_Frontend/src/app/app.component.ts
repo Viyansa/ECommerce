@@ -4,6 +4,13 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { CartService } from './services/cart.service';
 import { AuthService } from './services/auth.service';
 
+interface NavigationItem {
+  label: string;
+  path: string;
+  icon: string;
+  role?: 'Admin';
+}
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -18,12 +25,12 @@ export class App {
   readonly today = new Date();
   readonly currentUser$ = this.auth.auth$;
   readonly cartCount$ = this.cart.cartCount$;
-  readonly navigation = [
+  readonly navigation: NavigationItem[] = [
     { label: 'Overview', path: '/dashboard', icon: '⌂' },
     { label: 'Categories', path: '/categories', icon: '◇' },
     { label: 'Products', path: '/products', icon: '▧' },
     { label: 'Customers', path: '/customers', icon: '◎' },
-    { label: 'Orders', path: '/orders', icon: '↗' },
+    { label: 'Orders', path: '/orders', icon: '↗', role: 'Admin' },
   ];
 
   logout(): void {

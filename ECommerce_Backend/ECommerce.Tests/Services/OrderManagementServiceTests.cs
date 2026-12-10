@@ -29,6 +29,7 @@ public class OrderManagementServiceTests
             Assert.Equal(OrderStatuses.Pending, order.OrderStatus);
             var item = Assert.Single(order.Items);
             Assert.Equal(12.50m, item.UnitPrice);
+            Assert.Equal("Order product", item.ProductName);
             Assert.Equal(2, item.Quantity);
             Assert.True(item.OrderItemId > 0);
         }

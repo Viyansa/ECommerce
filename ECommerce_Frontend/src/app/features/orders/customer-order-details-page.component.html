@@ -1,0 +1,74 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ORDER DETAILS</p>
+    <h1 *ngIf="order as current">Order #{{ current.orderId }}</h1>
+    <p class="page-subtitle">Review your items, payment, and delivery status.</p>
+  </div>
+  <a class="button button--quiet" routerLink="/my-orders">Back to order history</a>
+</section>
+
+<div class="loading-state panel" *ngIf="loading" role="status">Loading order details…</div>
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+<div class="notice notice--success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+<div class="notice notice--warning" *ngIf="paymentMessage" role="status">{{ paymentMessage }}</div>
+
+<section class="panel" *ngIf="order as current">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">PLACED {{ current.orderDate | date: 'medium' }}</p>
+      <h2>Order #{{ current.orderId }}</h2>
+    </div>
+    <span class="badge order-status">{{ current.orderStatus }}</span>
+  </div>
+
+  <div class="detail-line">
+    <span>Payment status</span>
+    <strong>{{ current.payments.at(-1)?.paymentStatus ?? 'Not paid' }}</strong>
+  </div>
+  <div class="detail-line">
+    <span>Payment method</span>
+    <strong>{{ current.payments.at(-1)?.paymentMethod ?? '—' }}</strong>
+  </div>
+  <div class="detail-line">
+    <span>Delivery address</span>
+    <strong class="order-address">{{ current.deliveryAddress }}</strong>
+  </div>
+
+  <h3 class="subheading">Items</h3>
+  <div class="order-items">
+    <article class="order-item" *ngFor="let item of current.items">
+      <div>
+        <strong>{{ item.productName }}</strong>
+        <small>{{ item.quantity }} × {{ item.unitPrice | currency }}</small>
+      </div>
+      <strong>{{ item.subtotal | currency }}</strong>
+    </article>
+  </div>
+  <div class="order-total">
+    <span>Total</span><strong>{{ current.totalAmount | currency }}</strong>
+  </div>
+
+  <div class="order-actions" *ngIf="canPay">
+    <select aria-label="Payment method" [(ngModel)]="paymentMethod">
+      <option value="Card">Card</option>
+      <option value="UPI">UPI</option>
+      <option value="BankTransfer">Bank transfer</option>
+      <option value="CashOnDelivery">Cash on delivery</option>
+    </select>
+    <button class="button button--quiet" type="button" [disabled]="saving" (click)="retryPayment()">
+      {{ saving ? 'Processing…' : 'Retry payment' }}
+    </button>
+  </div>
+  <div class="order-actions">
+    <button
+      class="button button--quiet"
+      type="button"
+      *ngIf="canCancel"
+      [disabled]="saving"
+      (click)="cancelOrder()"
+    >
+      {{ saving ? 'Cancelling…' : 'Cancel order' }}
+    </button>
+    <a class="button button--primary" routerLink="/products">Continue shopping</a>
+  </div>
+</section>

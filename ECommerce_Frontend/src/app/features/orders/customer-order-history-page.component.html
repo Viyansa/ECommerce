@@ -1,0 +1,36 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">YOUR ACCOUNT</p>
+    <h1>Order history</h1>
+    <p class="page-subtitle">Track orders placed from your account.</p>
+  </div>
+  <a class="button button--quiet" routerLink="/products">Continue shopping</a>
+</section>
+
+<div class="loading-state panel" *ngIf="loading" role="status">Loading your orders…</div>
+<div class="notice notice--error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+
+<section class="panel empty-state" *ngIf="!loading && !errorMessage && orders.length === 0">
+  <span class="empty-state__icon" aria-hidden="true">↗</span>
+  <strong>No orders yet</strong>
+  <span>Your completed checkouts will appear here.</span>
+  <a class="button button--primary" routerLink="/products">Browse products</a>
+</section>
+
+<section class="order-cards" *ngIf="!loading && !errorMessage && orders.length > 0">
+  <article class="order-card" *ngFor="let order of orders">
+    <div class="order-card__details">
+      <span class="order-mark">#{{ order.orderId }}</span>
+      <div>
+        <strong>Order #{{ order.orderId }}</strong>
+        <small>{{ order.orderDate | date: 'medium' }} · {{ order.items.length }} items</small>
+        <small>Payment: {{ paymentStatus(order) }}</small>
+      </div>
+    </div>
+    <div class="order-card__actions">
+      <span class="badge order-status">{{ order.orderStatus }}</span>
+      <strong>{{ order.totalAmount | currency }}</strong>
+      <a class="text-button" [routerLink]="['/my-orders', order.orderId]">View details</a>
+    </div>
+  </article>
+</section>
