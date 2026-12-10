@@ -41,6 +41,34 @@ public interface IOrderService
     Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }
 
+public interface IOrderManagementService
+{
+    Task<OrderDetailsResponse> CheckoutAsync(
+        int userId,
+        CheckoutRequest request,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OrderDetailsResponse>> GetHistoryAsync(
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task<OrderDetailsResponse> GetOrderAsync(
+        int userId,
+        int orderId,
+        CancellationToken cancellationToken = default);
+    Task<PaymentResponse> ProcessPaymentAsync(
+        int userId,
+        int orderId,
+        PaymentRequest request,
+        CancellationToken cancellationToken = default);
+    Task<OrderDetailsResponse> CancelAsync(
+        int userId,
+        int orderId,
+        CancellationToken cancellationToken = default);
+    Task<OrderDetailsResponse> UpdateStatusAsync(
+        int orderId,
+        OrderStatusRequest request,
+        CancellationToken cancellationToken = default);
+}
+
 public interface IOrderItemService
 {
     Task<IReadOnlyList<OrderItemResponse>> GetAllAsync(CancellationToken cancellationToken = default);

@@ -41,6 +41,8 @@ public class OrderService(
         RequestValidator.Validate(request);
         var order = await orders.GetByIdAsync(id, cancellationToken)
             ?? throw new NotFoundException($"Order {id} was not found.");
+        if (order.UserId.HasValue)
+            throw new ConflictException("Checkout orders cannot be edited through the legacy order endpoint.");
         await EnsureCustomerExistsAsync(request.CustomerId, cancellationToken);
 
         order.OrderDate = request.OrderDate!.Value;
@@ -54,6 +56,8 @@ public class OrderService(
     {
         var order = await orders.GetByIdAsync(id, cancellationToken)
             ?? throw new NotFoundException($"Order {id} was not found.");
+        if (order.UserId.HasValue)
+            throw new ConflictException("Checkout orders must be cancelled through the order cancellation endpoint.");
         orders.Delete(order);
         await orders.SaveChangesAsync(cancellationToken);
     }

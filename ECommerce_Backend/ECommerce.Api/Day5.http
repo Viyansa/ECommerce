@@ -1,0 +1,80 @@
+@baseUrl = http://localhost:5022
+@token = replace-with-customer-jwt
+@adminToken = replace-with-admin-jwt
+@productId = 1
+@orderId = 1
+
+### Add an item to the authenticated customer's cart
+POST {{baseUrl}}/api/Cart/items/{{productId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 2
+}
+
+### Check out the authenticated customer's cart
+POST {{baseUrl}}/api/Orders/checkout
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "deliveryAddress": "18 Checkout Road"
+}
+
+### List the authenticated customer's order history
+GET {{baseUrl}}/api/Orders/history
+Authorization: Bearer {{token}}
+
+### Get an owned order (a different customer's order returns 404)
+GET {{baseUrl}}/api/Orders/history/{{orderId}}
+Authorization: Bearer {{token}}
+
+### Missing order returns 404 Not Found
+GET {{baseUrl}}/api/Orders/history/999999
+Authorization: Bearer {{token}}
+
+### Simulate a failed payment attempt
+POST {{baseUrl}}/api/Orders/history/{{orderId}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "paymentMethod": "Card",
+  "amount": 25.00,
+  "simulateFailure": true
+}
+
+### Simulate a successful payment attempt
+POST {{baseUrl}}/api/Orders/history/{{orderId}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "paymentMethod": "Card",
+  "amount": 25.00,
+  "simulateFailure": false
+}
+
+### Cancel an eligible order and restore its stock
+POST {{baseUrl}}/api/Orders/history/{{orderId}}/cancel
+Authorization: Bearer {{token}}
+
+### Advance an order through fulfillment (admin token required)
+PATCH {{baseUrl}}/api/Orders/{{orderId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "Processing"
+}
+
+### Invalid and ineligible requests
+POST {{baseUrl}}/api/Orders/checkout
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "deliveryAddress": ""
+}
+

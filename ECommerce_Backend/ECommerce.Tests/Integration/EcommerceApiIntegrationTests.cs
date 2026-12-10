@@ -67,6 +67,11 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
         Assert.Contains("/api/Products", swagger);
         Assert.Contains("/api/Customers", swagger);
         Assert.Contains("/api/Orders", swagger);
+        Assert.Contains("/api/Orders/checkout", swagger);
+        Assert.Contains("/api/Orders/history", swagger);
+        Assert.Contains("/api/Orders/history/{id}/payments", swagger);
+        Assert.Contains("/api/Orders/history/{id}/cancel", swagger);
+        Assert.Contains("/api/Orders/{id}/status", swagger);
         Assert.Contains("/api/OrderItems", swagger);
         Assert.Contains("/api/Products/search", swagger);
         Assert.Contains("/api/Cart", swagger);
@@ -171,6 +176,93 @@ public class EcommerceApiIntegrationTests : IAsyncLifetime
             (await _client.DeleteAsync($"/api/Cart/items/{item.CartItemId}")).StatusCode);
         var emptyCart = await _client.GetFromJsonAsync<CartResponse>("/api/Cart");
         Assert.Empty(emptyCart!.Items);
+    }
+
+    [Fact]
+    public async Task CustomerCanCheckoutPayAndCancelOnlyTheirOwnOrder()
+    {
+        int productId;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var category = new Category { CategoryName = "Order workflow integration" };
+            context.Categories.Add(category);
+            await context.SaveChangesAsync();
+            var product = new Product
+            {
+                ProductName = "Order workflow product",
+                Price = 8.25m,
+                Stock = 4,
+                CategoryId = category.CategoryId
+            };
+            context.Products.Add(product);
+            await context.SaveChangesAsync();
+            productId = product.ProductId;
+        }
+
+        var customer = new RegisterRequest
+        {
+            Name = "Checkout Customer",
+            Email = "checkout-customer@ecommerce.local",
+            Password = "Customer@123"
+        };
+        (await _client.PostAsJsonAsync("/api/Auth/register", customer)).EnsureSuccessStatusCode();
+        var login = await _client.PostAsJsonAsync(
+            "/api/Auth/login",
+            new LoginRequest { Email = customer.Email, Password = customer.Password });
+        var auth = (await login.Content.ReadFromJsonAsync<AuthResponse>())!;
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(
+            "/api/Orders/checkout",
+            new CheckoutRequest { DeliveryAddress = "18 Checkout Road" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _client.PostAsJsonAsync("/api/Cart/items/999999", new CartItemRequest { Quantity = 1 }))
+            .StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(
+            $"/api/Cart/items/{productId}",
+            new CartItemRequest { Quantity = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync(
+            $"/api/Cart/items/{productId}",
+            new CartItemRequest { Quantity = 2 })).StatusCode);
+        var checkout = await _client.PostAsJsonAsync(
+            "/api/Orders/checkout",
+            new CheckoutRequest { DeliveryAddress = "18 Checkout Road" });
+        Assert.Equal(HttpStatusCode.Created, checkout.StatusCode);
+        Assert.NotNull(checkout.Headers.Location);
+        var order = (await checkout.Content.ReadFromJsonAsync<OrderDetailsResponse>())!;
+        Assert.Equal(16.50m, order.TotalAmount);
+        Assert.Equal(8.25m, Assert.Single(order.Items).UnitPrice);
+
+        Assert.Equal(HttpStatusCode.OK,
+            (await _client.GetAsync($"/api/Orders/history/{order.OrderId}")).StatusCode);
+        var history = await _client.GetFromJsonAsync<List<OrderDetailsResponse>>("/api/Orders/history");
+        Assert.Equal(order.OrderId, Assert.Single(history!).OrderId);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync(
+            $"/api/Orders/history/{order.OrderId}/payments",
+            new PaymentRequest { PaymentMethod = "Card", Amount = 16.50m })).StatusCode);
+
+        var otherCustomer = new RegisterRequest
+        {
+            Name = "Other Checkout Customer",
+            Email = "other-checkout-customer@ecommerce.local",
+            Password = "Customer@123"
+        };
+        (await _client.PostAsJsonAsync("/api/Auth/register", otherCustomer)).EnsureSuccessStatusCode();
+        var otherLogin = await _client.PostAsJsonAsync(
+            "/api/Auth/login",
+            new LoginRequest { Email = otherCustomer.Email, Password = otherCustomer.Password });
+        var otherAuth = (await otherLogin.Content.ReadFromJsonAsync<AuthResponse>())!;
+        _client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", otherAuth.Token);
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _client.GetAsync($"/api/Orders/history/{order.OrderId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync(
+            $"/api/Orders/history/{order.OrderId}/payments",
+            new PaymentRequest { PaymentMethod = "Card", Amount = 16.50m })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await _client.PostAsync($"/api/Orders/history/{order.OrderId}/cancel", null)).StatusCode);
     }
 
     [Fact]

@@ -140,6 +140,58 @@ public class OrderRequest
 
 public record OrderResponse(int OrderId, DateTime OrderDate, int CustomerId);
 
+/// <summary>Customer address used to fulfill an order from the authenticated user's cart.</summary>
+public sealed record CheckoutRequest
+{
+    [Required, StringLength(500, MinimumLength = 5)]
+    public string DeliveryAddress { get; init; } = string.Empty;
+}
+
+/// <summary>One historical order item with its captured purchase price.</summary>
+public sealed record OrderItemDetailsResponse(
+    int OrderItemId,
+    int ProductId,
+    int Quantity,
+    decimal UnitPrice,
+    decimal Subtotal);
+
+/// <summary>A simulated payment attempt associated with an order.</summary>
+public sealed record PaymentResponse(
+    int PaymentId,
+    int OrderId,
+    string PaymentMethod,
+    decimal Amount,
+    string PaymentStatus);
+
+/// <summary>Order details and payment attempts returned to its owning customer.</summary>
+public sealed record OrderDetailsResponse(
+    int OrderId,
+    DateTimeOffset OrderDate,
+    decimal TotalAmount,
+    string OrderStatus,
+    string DeliveryAddress,
+    IReadOnlyList<OrderItemDetailsResponse> Items,
+    IReadOnlyList<PaymentResponse> Payments);
+
+/// <summary>Request to simulate a payment attempt for the exact order amount.</summary>
+public sealed record PaymentRequest
+{
+    [Required, StringLength(30)]
+    public string PaymentMethod { get; init; } = string.Empty;
+
+    [Range(typeof(decimal), "0.01", "9999999999999999")]
+    public decimal Amount { get; init; }
+
+    public bool SimulateFailure { get; init; }
+}
+
+/// <summary>Requested operational status transition for an order.</summary>
+public sealed record OrderStatusRequest
+{
+    [Required, StringLength(30)]
+    public string Status { get; init; } = string.Empty;
+}
+
 public class OrderItemRequest
 {
     [Range(1, int.MaxValue)]
